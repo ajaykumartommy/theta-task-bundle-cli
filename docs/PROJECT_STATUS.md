@@ -109,6 +109,7 @@ must explicitly cover:
 - [x] SWE-bench Pro OpenLibrary example recorded and run end to end.
 - [x] README usage and separate architecture/tradeoff design notes completed.
 - [x] Final release and evaluator-style audit completed.
+- [x] Verified release commits pushed to the private GitHub `main` branch.
 - [ ] Reviewer invitations and submission completed.
 
 ## Verified calculator lifecycle
@@ -238,6 +239,10 @@ must explicitly cover:
   ignored files, assignment/feedback material, local databases, transcripts,
   logs, or bytecode. No named task container or task-runner temporary workspace
   remains.
+- Final code polish commit `af1db62` normalizes unsafe state-directory errors;
+  final documentation commit `7ba0b97` provides the submission README, design
+  notes, environment example, and updated walkthrough. GitHub was rechecked as
+  private, and local `HEAD` matched `origin/main` after the release push.
 
 ## Audit findings and deliberate limits
 
@@ -264,9 +269,9 @@ must explicitly cover:
 
 ## Immediate next step
 
-1. Commit the final documentation and CLI error-boundary polish.
-2. Push the polished private repository, then let Ajay validate it before
-   reviewer invitations and submission.
+1. Let Ajay validate the pushed repository and run any desired local commands.
+2. After Ajay's approval, invite the three reviewers and complete the separate
+   submission form.
 
 ## Fresh-session resume checklist
 
