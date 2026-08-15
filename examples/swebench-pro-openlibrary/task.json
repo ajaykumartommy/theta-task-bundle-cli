@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "task_id": "swebench-pro-openlibrary-wikidata",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/internetarchive/openlibrary.git",
+    "commit": "90475fb6c168e8317e22bd5fbe057d98e570a715"
+  },
+  "description": "description.md",
+  "environment": {
+    "dockerfile": "environment/Dockerfile",
+    "workdir": "/workspace"
+  },
+  "tests": {
+    "adapter": "pytest",
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "{selector}",
+      "--junitxml={report}"
+    ],
+    "timeout_seconds": 180,
+    "fail_to_pass": [
+      "openlibrary/tests/core/test_wikidata.py::test_get_statement_values"
+    ],
+    "pass_to_pass": [
+      "openlibrary/tests/core/test_wikidata.py::test_get_wikidata_entity[True-True--True-False]",
+      "openlibrary/tests/core/test_wikidata.py::test_get_wikidata_entity[True-False--True-False]",
+      "openlibrary/tests/core/test_wikidata.py::test_get_wikidata_entity[False-False--False-True]",
+      "openlibrary/tests/core/test_wikidata.py::test_get_wikidata_entity[False-False-expired-True-True]",
+      "openlibrary/tests/core/test_wikidata.py::test_get_wikidata_entity[False-True--False-True]",
+      "openlibrary/tests/core/test_wikidata.py::test_get_wikidata_entity[False-True-missing-True-True]",
+      "openlibrary/tests/core/test_wikidata.py::test_get_wikidata_entity[False-True-expired-True-True]",
+      "openlibrary/tests/core/test_wikidata.py::test_get_wikipedia_link"
+    ]
+  },
+  "patches": {
+    "hidden_tests": "hidden/tests.patch",
+    "golden": "golden/solution.patch"
+  },
+  "solver": {
+    "allowed_commands": [
+      "python"
+    ],
+    "visible_test_command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "openlibrary/tests/core/test_wikidata.py"
+    ]
+  }
+}

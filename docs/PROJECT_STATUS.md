@@ -100,7 +100,7 @@ must explicitly cover:
 - [x] Real OpenAI Responses API tool loop implemented; live provider execution
       awaits an `OPENAI_API_KEY` in the environment.
 - [x] Adversarial and opt-in Docker lifecycle tests implemented.
-- [ ] SWE-bench Pro example recorded.
+- [x] SWE-bench Pro OpenLibrary example recorded and run end to end.
 - [ ] README, design notes, final audit, reviewer invitations, and submission
       completed.
 
@@ -156,15 +156,20 @@ must explicitly cover:
   after invalid baseline validation, a post-freeze patch mutation cannot reach
   grading, malformed patches do not edit the workspace, and solver Git metadata
   plus bundle secrets remain outside the mounted workspace.
+- The official SWE-bench Pro OpenLibrary instance at upstream commit
+  `90475fb6c168e8317e22bd5fbe057d98e570a715` was initialized from its pinned
+  amd64 image, with dataset hidden/golden patches verified byte-for-byte.
+  Baseline validation observed the expected `AttributeError` for its one F2P
+  selector and passes for all eight P2P selectors; golden validation passed all
+  nine. A full fresh-grader run then reported `solved: true`. The portable
+  evidence is committed as `examples/swebench-pro-openlibrary/evaluation.json`.
 
 ## Immediate next step
 
 1. Run the calculator with `--solver openai` after an API key is safely provided,
    then inspect its transcript to prove repository inspection, editing, visible
    tests, and iterative recovery when applicable.
-2. Select and run one manageable SWE-bench Pro example through `init`,
-   `validate`, `run`, and `show`.
-3. Write the README/design notes, commit a portable evaluation artifact, run the
+2. Write the README/design notes, run the
    final security/reproducibility audit, push, invite reviewers, and submit.
 
 ## Fresh-session resume checklist
