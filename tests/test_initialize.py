@@ -8,6 +8,7 @@ from pathlib import Path
 from task_runner.config import load_bundle
 from task_runner.fingerprint import compute_fingerprints
 from task_runner.initialize import prepare_baseline
+from task_runner.solver import prepare_solver_workspace
 from task_runner.state import StateLayout
 
 
@@ -70,7 +71,14 @@ class BaselineInitializationTest(unittest.TestCase):
         )
         self.assertEqual(marker["build_fingerprint"], fingerprints.build)
 
+        solver_root = self.root / "solver"
+        solver_root.mkdir()
+        solver = prepare_solver_workspace(first, solver_root)
+        self.assertFalse((solver.path / ".git").exists())
+        self.assertFalse((solver.path / "tests" / "test_hidden.py").exists())
+        self.assertFalse((solver.path / "solution.patch").exists())
+        self.assertFalse(solver.git_directory.is_relative_to(solver.path))
+
 
 if __name__ == "__main__":
     unittest.main()
-

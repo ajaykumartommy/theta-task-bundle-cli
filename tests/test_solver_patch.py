@@ -5,7 +5,12 @@ import unittest
 from pathlib import Path
 
 from task_runner.initialize import Baseline
-from task_runner.solver import capture_frozen_patch, prepare_solver_workspace
+from task_runner.errors import SolverError
+from task_runner.solver import (
+    capture_frozen_patch,
+    prepare_solver_workspace,
+    solve_with_patch,
+)
 from task_runner.workspace import apply_patch, clone_baseline
 
 
@@ -64,6 +69,18 @@ class SolverPatchTest(unittest.TestCase):
         self.assertEqual((grading / "new.ignored").read_text(), "must survive\n")
         self.assertEqual((grading / "binary.bin").read_bytes(), b"\x00\x01\xff\x10")
         self.assertNotIn(".git", frozen.changed_paths)
+
+    def test_rejects_a_malformed_input_patch_without_editing_workspace(self) -> None:
+        solver_root = self.root / "solver-invalid"
+        solver_root.mkdir()
+        solver = prepare_solver_workspace(self.baseline, solver_root)
+        malformed = self.root / "malformed.patch"
+        malformed.write_text("this is not a patch\n", encoding="utf-8")
+
+        with self.assertRaises(SolverError):
+            solve_with_patch(solver, malformed)
+
+        self.assertEqual((solver.path / "modify.txt").read_text(), "before\n")
 
 
 if __name__ == "__main__":

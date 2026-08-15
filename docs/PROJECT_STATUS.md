@@ -99,7 +99,7 @@ must explicitly cover:
       implemented and exercised end to end.
 - [x] Real OpenAI Responses API tool loop implemented; live provider execution
       awaits an `OPENAI_API_KEY` in the environment.
-- [ ] Adversarial tests implemented.
+- [x] Adversarial and opt-in Docker lifecycle tests implemented.
 - [ ] SWE-bench Pro example recorded.
 - [ ] README, design notes, final audit, reviewer invitations, and submission
       completed.
@@ -146,20 +146,25 @@ must explicitly cover:
   edits require prior reads, command executables are bundle-allowlisted, and
   argv is passed without a host shell. Agent commands run with no network,
   bounded resources, and whole-loop/step budgets.
-- Thirty-five unit tests pass. The real-solver startup path gives a stable,
+- Thirty-eight fast tests pass. The real-solver startup path gives a stable,
   recorded `solver_failed` error when `OPENAI_API_KEY` is absent, while the
   deterministic end-to-end regression still reports `solved: true`.
+- Two opt-in Docker integration tests also pass: a forced full lifecycle and a
+  deliberately nonexistent fail-to-pass selector that is recorded as
+  `not_collected`, fails validation, and leaves no container behind.
+- Additional rejection-focused checks prove `task run` cannot reach the solver
+  after invalid baseline validation, a post-freeze patch mutation cannot reach
+  grading, malformed patches do not edit the workspace, and solver Git metadata
+  plus bundle secrets remain outside the mounted workspace.
 
 ## Immediate next step
 
 1. Run the calculator with `--solver openai` after an API key is safely provided,
    then inspect its transcript to prove repository inspection, editing, visible
    tests, and iterative recovery when applicable.
-2. Add full adversarial bundle/runner tests for missing, skipped, collection,
-   setup, timeout, stale-cache, patch-rejection, and secret-isolation cases.
-3. Select and run one manageable SWE-bench Pro example through `init`,
+2. Select and run one manageable SWE-bench Pro example through `init`,
    `validate`, `run`, and `show`.
-4. Write the README/design notes, commit a portable evaluation artifact, run the
+3. Write the README/design notes, commit a portable evaluation artifact, run the
    final security/reproducibility audit, push, invite reviewers, and submit.
 
 ## Fresh-session resume checklist
