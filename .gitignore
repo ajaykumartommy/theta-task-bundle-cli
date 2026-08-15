@@ -1,0 +1,32 @@
+# Interview materials and private notes (not part of the submission)
+Backend_Infra Take‑Home_ Task Bundle CLI.docx
+feedback.txt
+prompt.txt
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+dist/
+build/
+*.egg-info/
+
+# Local runner state and generated artifacts
+.task-runner/
+artifacts/
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
+.feedback.txt
+.prompt.txt
+Backend_Infra Take‑Home_ Task Bundle CLI.docx
