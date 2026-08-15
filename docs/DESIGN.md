@@ -117,7 +117,8 @@ the framework-specific part of the system. Repository acquisition, Docker
 execution, workspace privacy, patch freezing, grading, and persistence are
 otherwise language-neutral. Supporting another framework should add a strict
 adapter that renders commands and classifies structured results; it should not
-weaken the exact selector matrix or fall back to zero-versus-nonzero behavior.
+weaken the exact selector matrix or replace semantic outcomes with coarse
+process-status checks.
 
 At larger scale, the command/session interface is a natural boundary for a job
 queue, remote workers, object storage, and a shared relational database. Build
