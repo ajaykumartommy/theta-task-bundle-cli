@@ -11,13 +11,13 @@
   },
   "runner": {
     "build_fingerprint": "ab3f76a6465015f0deb9a9837a467b68be0330ccfe3c3006786e98d2883e6ae0",
-    "validation_fingerprint": "e6a9da231761c3d179923021c3de6ecd7e359c29895351ac9cc88ad932cfe913",
-    "run_fingerprint": "2327955e86fccb7c13973d8d7bb63f1528fd29c630ae0cc77e34ff732d299551",
+    "validation_fingerprint": "fdce377c441ba0666e34a887513aa99eb3e5dbeda08d08e65cff1883e3126cc7",
+    "run_fingerprint": "a46bde1c637628742628d2dc8f57f34bbe4efac0446af8cceda8c3db93f10c2f",
     "sanitized_baseline_commit": "834d510ec88308d31a7157e4c061e3970199fc71",
     "built_image_id": "sha256:cc1ea3363273faabf2e29a2dab55897e6fbf7f72776832efbee17a5f261b2751"
   },
   "baseline_validation": {
-    "command_id": "cmd_9e39ef566274475c84d24fed47c1c3ee",
+    "command_id": "cmd_0dd695bf6f1c4013a485ce21486c6827",
     "valid": true,
     "fail_to_pass": {
       "expected": "assertion_failure",
@@ -36,7 +36,7 @@
     }
   },
   "evaluation": {
-    "command_id": "cmd_7554f43c62aa432391d874149c85ffe6",
+    "command_id": "cmd_7ec8dee04b794ba8b97ecab568a81461",
     "solver": "deterministic_patch",
     "candidate_patch_sha256": "4c6d940a5fc0c088d9ef7942f46d7cb288c1c007d22c62a774af3e5fce3f9028",
     "changed_paths": [
@@ -56,6 +56,7 @@
   },
   "live_agent_evaluation": {
     "command_id": "cmd_b9a96fc9b05d4a7c8d8d59a8cdaa6635",
+    "run_fingerprint": "2327955e86fccb7c13973d8d7bb63f1528fd29c630ae0cc77e34ff732d299551",
     "solver": "openai_responses_tool_loop",
     "requested_model": "gpt-5.6",
     "reported_model": "gpt-5.6-sol",
@@ -82,6 +83,7 @@
     "A mandatory pre-solver gate verified that every configured grading-test file was absent before the solver received control.",
     "The upstream image's embedded /app repository is removed before solver commands can run.",
     "The live agent explicitly ran py_compile, so its complete frozen patch honestly preserves the resulting ignored binary bytecode file instead of filtering a solver-created change.",
+    "Strict validation and deterministic grading were repeated under the selector-attributing JUnit adapter; the historical live run records its original run fingerprint separately.",
     "Validation and grading ran each selector in a separate network-disabled container.",
     "The amd64 benchmark environment ran under Docker Desktop emulation on an arm64 macOS host."
   ]

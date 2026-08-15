@@ -63,7 +63,10 @@ failure. Baseline F2P accepts only a collected test failure; baseline P2P and
 all golden/grading selectors require a pass. Running selectors independently is
 less performant than one large pytest invocation, but it makes each configured
 contract item attributable and prevents a passing subset from hiding an
-uncollected selector.
+uncollected selector. The adapter additionally matches JUnit `classname` and
+`name` values to the configured pytest node selector, including parameter IDs;
+unrelated cases are ignored, an absent match is `not_collected`, and matched
+outcomes use the severity order error, failure, skipped, then pass.
 
 SQLite is the local source of operational truth. A command row is created
 before initialization work begins and is finalized on both expected and

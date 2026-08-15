@@ -27,6 +27,39 @@ def _process_detail(process: ProcessResult) -> str:
     return value[-4000:]
 
 
+def _case_matches_selector(case: ET.Element, selector: str) -> bool:
+    """Match pytest's JUnit classname/name pair to a configured node selector."""
+
+    path_text, *nodes = selector.split("::")
+    module = path_text[:-3] if path_text.endswith(".py") else path_text
+    module = module.replace("/", ".")
+    classname = case.get("classname", "")
+    name = case.get("name", "")
+    if not classname or not name:
+        return False
+
+    # A file selector collects every case in that module, including class cases.
+    if not nodes:
+        return classname == module or classname.startswith(module + ".")
+
+    # A class selector reports the selected class as part of ``classname`` and
+    # each collected method separately in ``name``.
+    scope = ".".join((module, *nodes))
+    if classname == scope or classname.startswith(scope + "."):
+        return True
+
+    expected_classname = ".".join((module, *nodes[:-1]))
+    expected_name = nodes[-1]
+    if classname != expected_classname:
+        return False
+
+    # Selecting the unparametrized function runs all of its parameter cases;
+    # selecting an explicit ``[id]`` must match only that exact case.
+    if "[" in expected_name:
+        return name == expected_name
+    return name == expected_name or name.startswith(expected_name + "[")
+
+
 def classify_pytest_result(
     *,
     phase: str,
@@ -83,9 +116,22 @@ def classify_pytest_result(
             detail=_process_detail(process),
         )
 
-    errors = [child for case in cases for child in case.findall("error")]
-    failures = [child for case in cases for child in case.findall("failure")]
-    skipped = [child for case in cases for child in case.findall("skipped")]
+    matched_cases = [case for case in cases if _case_matches_selector(case, selector)]
+    if not matched_cases:
+        outcome = (
+            TestOutcome.COLLECTION_ERROR
+            if "error collecting" in output or "errors during collection" in output
+            else TestOutcome.NOT_COLLECTED
+        )
+        return TestResult(
+            **base,
+            outcome=outcome,
+            detail=f"configured selector {selector!r} was not present in JUnit report",
+        )
+
+    errors = [child for case in matched_cases for child in case.findall("error")]
+    failures = [child for case in matched_cases for child in case.findall("failure")]
+    skipped = [child for case in matched_cases for child in case.findall("skipped")]
 
     if errors:
         error_detail = _detail(errors, _process_detail(process))
@@ -97,17 +143,17 @@ def classify_pytest_result(
         else:
             outcome = TestOutcome.INFRASTRUCTURE_ERROR
         return TestResult(**base, outcome=outcome, detail=error_detail)
-    if skipped:
-        return TestResult(
-            **base,
-            outcome=TestOutcome.SKIPPED,
-            detail=_detail(skipped, "selected test was skipped"),
-        )
     if failures:
         return TestResult(
             **base,
             outcome=TestOutcome.ASSERTION_FAILURE,
             detail=_detail(failures, "selected test failed an assertion"),
+        )
+    if skipped:
+        return TestResult(
+            **base,
+            outcome=TestOutcome.SKIPPED,
+            detail=_detail(skipped, "selected test was skipped"),
         )
     if process.exit_code != 0:
         return TestResult(
@@ -119,5 +165,5 @@ def classify_pytest_result(
     return TestResult(
         **base,
         outcome=TestOutcome.PASS,
-        detail=f"{len(cases)} selected test case(s) passed",
+        detail=f"{len(matched_cases)} selected test case(s) passed",
     )

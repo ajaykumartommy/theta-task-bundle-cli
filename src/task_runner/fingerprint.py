@@ -102,7 +102,7 @@ def compute_fingerprints(bundle: BundleConfig) -> Fingerprints:
     build = _canonical_digest(build_payload)
 
     validation_payload = {
-        "fingerprint_schema": "validation-v1",
+        "fingerprint_schema": "validation-v2",
         "build": build,
         "tests": {
             "adapter": bundle.tests.adapter,

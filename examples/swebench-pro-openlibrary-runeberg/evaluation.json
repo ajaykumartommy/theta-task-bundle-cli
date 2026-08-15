@@ -16,8 +16,8 @@
   },
   "runner": {
     "build_fingerprint": "03241a590ecede94aed40eff356078066f385c8ee043309a5e5706deaef12ff9",
-    "validation_fingerprint": "de3249965b490156d21e083498b5a9c8691a9213b2b564444684cd46d31e8e34",
-    "run_fingerprint": "f574b0e4b57cb622e67b882232dad1f8b4141080847a0b118663472b873c9a25",
+    "validation_fingerprint": "3fbb57c2c920fd9644625a3ab12042295a9a76531ef12fbfaa4919bbbe04dbda",
+    "run_fingerprint": "7ea11f000d1d54e2f692986928992aafa587fa3b6bfeaba5b0d7edbce3c6688f",
     "sanitized_baseline_commit": "bf6cb3fc0dc50624d4c5e3ef063585415f7c4e20",
     "built_image_id": "sha256:4e209b450289e74fb60e5f78e7a52c88c6f373959dd0c9c2ec6f93150e85d715"
   },
@@ -26,7 +26,7 @@
     "status": "succeeded"
   },
   "baseline_validation": {
-    "command_id": "cmd_0645a9093b3940099eed1807761619de",
+    "command_id": "cmd_9d9b5da60a6a47e2bfabe50dbd73e3a1",
     "valid": true,
     "fail_to_pass": {
       "expected": "assertion_failure",
@@ -45,7 +45,7 @@
     }
   },
   "evaluation": {
-    "command_id": "cmd_b7334ba494454e359899f9f971a24c23",
+    "command_id": "cmd_d64fbf7e674644a892e93cad1441d2a4",
     "solver": "deterministic_patch",
     "candidate_patch_sha256": "dffef55eef818dcb842085f62502ab3d12f4b5386c2c8b4e5db322586e981777",
     "changed_paths": [
@@ -69,6 +69,7 @@
   },
   "live_agent_evaluation": {
     "command_id": "cmd_c97c46b638cc4e5d80f28a4dd6e108e0",
+    "run_fingerprint": "f574b0e4b57cb622e67b882232dad1f8b4141080847a0b118663472b873c9a25",
     "solver": "openai_responses_tool_loop",
     "requested_model": "gpt-5.6",
     "reported_model": "gpt-5.6-sol",
@@ -101,6 +102,7 @@
     "The live agent was not shown selected test paths, task metadata, hidden or golden patches, /app, or Git history.",
     "The live agent's attempted git command was rejected by the bundle command allowlist; only python was allowed.",
     "The frozen live patch changed two source files, and grading applied only that patch plus hidden tests to a fresh baseline.",
+    "Strict validation and deterministic grading were repeated under the selector-attributing JUnit adapter; the historical live run records its original run fingerprint separately.",
     "Validation and grading ran each selector in a separate network-disabled container.",
     "The amd64 benchmark environment ran under Docker Desktop emulation on an arm64 macOS host."
   ]
