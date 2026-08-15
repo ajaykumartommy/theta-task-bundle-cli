@@ -7,11 +7,13 @@ Last updated: 2026-08-15 (Asia/Kolkata)
 - GitHub: `https://github.com/ajaykumartommy/theta-task-bundle-cli`
 - Visibility: private
 - Default branch: `main`
-- Local branch tracks `origin/main`
+- Stable branch: `main`
+- Active workbench branch: `dev`, tracking `origin/dev`
 - Git identity uses Ajay's GitHub no-reply email.
 
-The assignment DOCX, evaluator feedback, and `prompt.txt` are available only as
-ignored local reference material. They must not be committed.
+The assignment DOCX, evaluator feedback, and session prompt are preserved under
+the ignored local `.private/` directory. They must not be committed or copied
+into the submission repository.
 
 ## Time and scope
 
@@ -110,6 +112,19 @@ must explicitly cover:
 - [x] README usage and separate architecture/tradeoff design notes completed.
 - [x] Final release and evaluator-style audit completed.
 - [x] Verified release commits pushed to the private GitHub `main` branch.
+- [x] Second official SWE-bench Pro OpenLibrary bundle (Project Runeberg)
+      converted, validated, and exercised with deterministic and live solvers.
+- [x] Reviewer-facing final-tree preview cleaned of internal filenames,
+      feedback references, session/tool references, and personal names.
+- [x] Verified Runeberg and reviewer-cleanup commits pushed to the private
+      workbench's `dev` branch.
+- [ ] Build a separate, fresh private submission repository from the approved
+      final tree; do not carry over this workbench's Git history.
+- [ ] Exclude `AGENTS.md` and `docs/PROJECT_STATUS.md` from the fresh submission
+      tree and verify they are absent from every commit in its curated history.
+- [ ] Scan the fresh repository's complete tree and history for internal tells,
+      including `feedback`, `prompt.txt`, `rejection`, `codex`, and personal
+      names; resolve every hit before reviewer access.
 - [ ] Reviewer invitations and submission completed.
 
 ## Verified calculator lifecycle
@@ -248,6 +263,46 @@ must explicitly cover:
   contributors; both expose the same `task` entry point. A fresh disposable
   Python 3.9 environment completed the normal install, built the wheel, exposed
   `task 0.1.0` and all five commands, and passed `pip check`.
+- A second official SWE-bench Pro row was converted into the Project Runeberg
+  OpenLibrary bundle at base commit `b70f9abab445676042e5c300dcf5dd8eac4afd18`.
+  Its dataset test/golden patches match the official SHA-256 values, and init
+  command `cmd_523688dec40247d58161f9fc348f89fd` produced a clean one-commit
+  baseline plus pinned amd64 image `sha256:4e209b450289...`. The derived image
+  contains no `/app`, Git history, task metadata, hidden patch, or golden patch.
+  Forced validation `cmd_0645a9093b3940099eed1807761619de` observed the
+  required baseline assertion failure, preserved its P2P test, and passed both
+  selectors after applying the official golden patch. Deterministic command
+  `cmd_b7334ba494454e359899f9f971a24c23` passed both fresh-grader selectors with
+  `solved: true`.
+- Live Runeberg command `cmd_c97c46b638cc4e5d80f28a4dd6e108e0` completed in
+  88.5 seconds with 21 tool actions and `solved: true`. The model changed only
+  `worksearch/code.py` and `worksearch/schemes/works.py`, passed the configured
+  visible test plus 30 additional public tests, and then passed the hidden F2P
+  and P2P selectors in a fresh grader. Its attempted `git diff` was rejected by
+  the `python`-only command allowlist. Transcript scanning found no selected
+  test path, bundle secret, `/app`, Git-history, or credential exposure; no
+  solver workspace was used for grading. Portable evidence is stored in
+  `examples/swebench-pro-openlibrary-runeberg/evaluation.json`.
+- Post-run repository verification passed all 50 fast tests with only the two
+  intentionally opt-in Docker tests skipped. Both bundle JSON files parse,
+  recomputed build/validation/run fingerprints match the recorded evaluation,
+  `git diff --check` is clean, credential and tracked-artifact scans are clean,
+  `.task-runner/tmp` is empty, and Docker reports no remaining containers.
+- Reviewer-facing cleanup removed the candidate name from package metadata,
+  replaced a feedback-named dummy path in a configuration test, and replaced
+  explicit private-material filenames in `.gitignore` with one generic
+  `.private/` rule. The original three reference files were moved there without
+  changing their contents. A disposable submission preview excluding `.git`,
+  `.private`, `AGENTS.md`, `docs/PROJECT_STATUS.md`, local runner state, virtual
+  environments, and build output passed all 50 fast tests (two opt-in Docker
+  tests skipped). Content and filename scans found no `feedback`, `prompt.txt`,
+  `rejection`, `codex`, internal handoff filename, reviewer name, candidate
+  name, generated artifact, DOCX, or real-secret match. The only secret-pattern
+  hits were the intentional empty/example `OPENAI_API_KEY` documentation.
+- Workbench `dev` commits `1b72b57` (verified Runeberg benchmark) and `4f0bb58`
+  (reviewer-facing metadata cleanup) were pushed to `origin/dev`. The private
+  handoff remains workbench-only and will not be copied into the fresh
+  submission repository.
 
 ## Audit findings and deliberate limits
 
@@ -272,11 +327,31 @@ must explicitly cover:
   The pinned OpenLibrary image is explicitly scrubbed because it did contain
   one.
 
+## Submission repository policy
+
+- This repository is the private workbench and must not be shared with the
+  reviewers. Keep `AGENTS.md`, `docs/PROJECT_STATUS.md`, local reference files,
+  and its existing history here so work can continue safely across sessions.
+- At final release, copy only the approved submission files into a new temporary
+  working tree, initialize an unrelated Git history, and create a small curated
+  commit sequence. Do not rewrite or repurpose this workbench repository.
+- Before pushing or inviting anyone, scan every commit, path, blob, commit
+  message, author/committer field, and the final working tree for internal
+  material. The scan must explicitly cover `AGENTS.md`, `PROJECT_STATUS.md`,
+  `feedback`, `prompt.txt`, `rejection`, `codex`, assignment files, credentials,
+  generated artifacts, and personal names. Review any intentional identity in
+  Git metadata separately rather than silently accepting a match.
+- Create the destination as a fresh private GitHub repository, confirm its
+  visibility and default branch, push the curated history, repeat the full
+  remote-history scan, and only then invite the three reviewers.
+
 ## Immediate next step
 
-1. Let Ajay validate the pushed repository and run any desired local commands.
-2. After Ajay's approval, invite the three reviewers and complete the separate
-   submission form.
+1. Let Ajay review the pushed `dev` branch and remaining product work.
+2. When the implementation is finally approved, Ajay will create the separate
+   private submission repository; audit it according to the policy above.
+3. Invite the three reviewers only to that clean repository, then complete the
+   separate submission form.
 
 ## Fresh-session resume checklist
 
