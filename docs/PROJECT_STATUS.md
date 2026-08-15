@@ -92,7 +92,8 @@ must explicitly cover:
 - [x] Manual calculator task created and demonstrated in an isolated container.
 - [x] Strict versioned bundle configuration and layered fingerprints implemented.
 - [x] SQLite command, event, artifact, and test-result lifecycle implemented.
-- [ ] Docker-backed initialization implemented.
+- [x] Docker-backed initialization implemented and exercised twice against the
+      calculator bundle.
 - [ ] Strict baseline/golden validation implemented.
 - [ ] Solver and clean grading flow implemented.
 - [ ] Real LLM tool loop implemented.
@@ -110,16 +111,23 @@ must explicitly cover:
   nonzero exit status alone is insufficient.
 - Applying the golden patch in a trusted temporary grading copy made all five
   visible and hidden tests pass.
+- `task init` created a clean, single-commit baseline with no Git remotes and
+  no hidden or golden bundle files.
+- The built image carries the full build fingerprint as a label; an identical
+  second initialization reused both baseline and image in 0.2 seconds.
+- Fifteen unit tests currently pass, including process-group timeout killing,
+  shell-free argument handling, and sanitized baseline reuse.
 
 ## Immediate next step
 
-1. Implement Docker-backed `task init` using a sanitized, single-commit source
-   snapshot without hidden bundle material or upstream Git history.
-2. Build and label a content-addressed image from the public repository context.
-3. Record initialization events, image identity, logs, and a structured report
-   in SQLite and the ignored artifact directory.
-4. Prove cache reuse for identical inputs and invalidation when build inputs
-   change.
+1. Implement Docker-backed `task validate` on fresh disposable worktrees.
+2. Inject hidden tests only in the trusted validator, classify every selector
+   from JUnit rather than treating every nonzero exit as an expected failure.
+3. Prove the baseline has genuine assertion failures for every fail-to-pass
+   selector and passes every pass-to-pass selector.
+4. Apply the golden patch in another fresh worktree and require every selected
+   test to pass before writing a validation marker tied to the full validation
+   fingerprint.
 
 ## Fresh-session resume checklist
 

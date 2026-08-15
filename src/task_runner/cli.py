@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from task_runner import __version__
+from task_runner.commands import init_bundle
 from task_runner.config import load_bundle
 from task_runner.database import Database
 from task_runner.errors import RecordNotFoundError, TaskRunnerError
@@ -26,6 +27,17 @@ def build_parser() -> argparse.ArgumentParser:
         version=f"%(prog)s {__version__}",
     )
     subparsers = parser.add_subparsers(dest="command")
+
+    init_parser = subparsers.add_parser(
+        "init",
+        help="prepare a sanitized baseline and content-addressed image",
+    )
+    init_parser.add_argument("bundle", type=Path)
+    init_parser.add_argument(
+        "--state-dir",
+        type=Path,
+        default=Path(".task-runner"),
+    )
 
     fingerprint_parser = subparsers.add_parser(
         "fingerprint",
@@ -50,6 +62,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "init":
+            print(
+                json.dumps(
+                    init_bundle(args.bundle, args.state_dir),
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+            return 0
         if args.command == "fingerprint":
             bundle = load_bundle(args.bundle)
             fingerprints = compute_fingerprints(bundle)

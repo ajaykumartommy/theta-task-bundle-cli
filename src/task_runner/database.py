@@ -289,6 +289,10 @@ class CommandSession(AbstractContextManager):
             raise RuntimeError("command session has not started")
         return self.command_id
 
+    @property
+    def id(self) -> str:
+        return self._id()
+
     def event(
         self,
         *,
@@ -346,4 +350,3 @@ class CommandSession(AbstractContextManager):
                 code = exc.code if isinstance(exc, TaskRunnerError) else "unexpected_error"
                 self.fail(code=code, message=str(exc))
         return None
-
