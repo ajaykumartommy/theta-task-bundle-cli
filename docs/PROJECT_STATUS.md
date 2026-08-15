@@ -97,8 +97,8 @@ must explicitly cover:
 - [x] Strict baseline/golden validation implemented and run end to end.
 - [x] Deterministic solver, complete patch capture, and clean grading flow
       implemented and exercised end to end.
-- [x] Real OpenAI Responses API tool loop implemented; live provider execution
-      awaits an `OPENAI_API_KEY` in the environment.
+- [x] Real OpenAI Responses API tool loop implemented and exercised live on the
+      calculator task.
 - [x] Adversarial and opt-in Docker lifecycle tests implemented.
 - [x] SWE-bench Pro OpenLibrary example recorded and run end to end.
 - [ ] README, design notes, final audit, reviewer invitations, and submission
@@ -142,6 +142,14 @@ must explicitly cover:
 - The OpenAI solver uses a stateless Responses API tool loop with strict JSON
   schemas and preserves reasoning/function items across turns. It must inspect,
   edit, and run visible tests before `finish` is accepted.
+- Live command `cmd_40fcbd95a5c2412ea61d156a80f25b1a` completed with the
+  OpenAI solver in 20.2 seconds and six tool actions: list files, read the
+  implementation, read visible tests, make one exact edit, run visible tests,
+  and finish. The requested `gpt-5.6` model was reported by the API as
+  `gpt-5.6-sol`. The transcript contains only public task files, the frozen
+  patch changes only `calculator.py`, visible tests passed 2/2, and a fresh
+  hidden grader passed all three selectors with `solved: true`. No task
+  container remained and the credential scan found no API key material.
 - Model paths are normalized and confined (including symlink resolution), file
   edits require prior reads, command executables are bundle-allowlisted, and
   argv is passed without a host shell. Agent commands run with no network,
@@ -166,10 +174,7 @@ must explicitly cover:
 
 ## Immediate next step
 
-1. Run the calculator with `--solver openai` after an API key is safely provided,
-   then inspect its transcript to prove repository inspection, editing, visible
-   tests, and iterative recovery when applicable.
-2. Write the README/design notes, run the
+1. Write the README/design notes, run the
    final security/reproducibility audit, push, invite reviewers, and submit.
 
 ## Fresh-session resume checklist
