@@ -74,7 +74,9 @@ class BundleConfigTest(unittest.TestCase):
             ]
 
         self.rewrite(root, remove_report)
-        with self.assertRaisesRegex(ConfigError, "must contain a \{report\} placeholder"):
+        with self.assertRaisesRegex(
+            ConfigError, r"must contain a \{report\} placeholder"
+        ):
             load_bundle(root)
 
     def test_rejects_selector_in_both_buckets(self) -> None:
