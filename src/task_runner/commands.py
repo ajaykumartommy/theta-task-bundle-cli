@@ -290,7 +290,13 @@ def run_bundle(
             solver_workspace = prepare_solver_workspace(
                 initialized.baseline,
                 Path(temporary),
+                redaction_patch=bundle.patches.solver_redaction,
             )
+            if bundle.patches.solver_redaction is not None:
+                command.event(
+                    phase="boundary",
+                    message="selected grading tests removed from solver workspace",
+                )
             if solver_kind == "patch":
                 assert solver_patch is not None
                 solver_result = solve_with_patch(solver_workspace, solver_patch)

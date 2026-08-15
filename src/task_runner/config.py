@@ -41,6 +41,7 @@ class TestConfig:
 class PatchConfig:
     hidden_tests: Path
     golden: Path
+    solver_redaction: Optional[Path] = None
 
 
 @dataclass(frozen=True)
@@ -231,6 +232,7 @@ def load_bundle(bundle_path: Path) -> BundleConfig:
         patches_raw,
         context="patches",
         required=("hidden_tests", "golden"),
+        optional=("solver_redaction",),
     )
 
     solver_raw = _mapping(value["solver"], "solver")
@@ -287,6 +289,15 @@ def load_bundle(bundle_path: Path) -> BundleConfig:
                 "patches.hidden_tests",
             ),
             golden=_bundle_path(root, patches_raw["golden"], "patches.golden"),
+            solver_redaction=(
+                _bundle_path(
+                    root,
+                    patches_raw["solver_redaction"],
+                    "patches.solver_redaction",
+                )
+                if "solver_redaction" in patches_raw
+                else None
+            ),
         ),
         solver=SolverConfig(
             visible_test_command=visible_test_command,

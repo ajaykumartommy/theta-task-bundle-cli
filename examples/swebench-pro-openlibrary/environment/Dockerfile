@@ -3,7 +3,15 @@ FROM --platform=linux/amd64 jefzda/sweap-images@sha256:580f9ff4a9403971965020699
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTEST_ADDOPTS= \
-    PYTHONPATH=/workspace:/app/vendor/infogami
+    PYTHONPATH=/workspace:/opt/theta-deps/infogami
+
+# The official environment contains another repository checkout at /app.
+# Preserve only its external infogami dependency, strip that dependency's Git
+# pointer, and remove the checkout so solver commands cannot recover selected
+# tests from the image filesystem.
+RUN install -d /opt/theta-deps
+RUN cp -a /app/vendor/infogami /opt/theta-deps/infogami
+RUN rm -rf /opt/theta-deps/infogami/.git /app
 
 WORKDIR /workspace
 COPY . /workspace

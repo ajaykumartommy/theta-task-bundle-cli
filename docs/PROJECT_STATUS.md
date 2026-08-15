@@ -81,6 +81,9 @@ must explicitly cover:
 - Fingerprint all build- and validation-affecting inputs before reusing state.
 - Inject hidden test and golden patches only in trusted validation/grading
   phases.
+- Apply an optional trusted solver-redaction patch as an external Git commit so
+  selected public P2P tests are absent from the model view but are not included
+  in the candidate patch.
 
 ## Current implementation state
 
@@ -154,7 +157,7 @@ must explicitly cover:
   edits require prior reads, command executables are bundle-allowlisted, and
   argv is passed without a host shell. Agent commands run with no network,
   bounded resources, and whole-loop/step budgets.
-- Thirty-eight fast tests pass. The real-solver startup path gives a stable,
+- Forty-one fast tests pass. The real-solver startup path gives a stable,
   recorded `solver_failed` error when `OPENAI_API_KEY` is absent, while the
   deterministic end-to-end regression still reports `solved: true`.
 - Two opt-in Docker integration tests also pass: a forced full lifecycle and a
@@ -164,6 +167,20 @@ must explicitly cover:
   after invalid baseline validation, a post-freeze patch mutation cannot reach
   grading, malformed patches do not edit the workspace, and solver Git metadata
   plus bundle secrets remain outside the mounted workspace.
+- The assignment DOCX was rechecked literally before the live SWE run: both
+  selected P2P and F2P tests must be invisible until solving is complete. The
+  OpenLibrary bundle now deletes its selected P2P file only in the solver view,
+  runs a non-selected public visible test, and commits that redaction in Git
+  metadata outside the mount. An API-payload test proves selector strings and
+  hidden/golden paths are never sent to the model. A frozen-patch regression
+  proves the redaction is excluded and the original selected tests remain in a
+  fresh grader.
+- The official SWE image contained a recoverable upstream checkout at `/app`.
+  The derived image now preserves only its required infogami dependency,
+  removes that dependency's Git pointer, and deletes `/app`. A hostile
+  container check confirmed `/app`, the selected test file, `.git`, `task.json`,
+  and hidden/golden patches are all absent while the non-selected visible test
+  still passes.
 - The official SWE-bench Pro OpenLibrary instance at upstream commit
   `90475fb6c168e8317e22bd5fbe057d98e570a715` was initialized from its pinned
   amd64 image, with dataset hidden/golden patches verified byte-for-byte.
@@ -171,10 +188,17 @@ must explicitly cover:
   selector and passes for all eight P2P selectors; golden validation passed all
   nine. A full fresh-grader run then reported `solved: true`. The portable
   evidence is committed as `examples/swebench-pro-openlibrary/evaluation.json`.
+- After enforcing literal P2P privacy, forced validation again passed the same
+  18-check matrix and deterministic command
+  `cmd_0b086a1b46cb4bc8bfe313320bfbeb65` still produced the exact official
+  candidate patch (`sha256:4c6d940a...`) and passed all nine fresh-grader
+  selectors. Both opt-in Docker integration tests also pass.
 
 ## Immediate next step
 
-1. Write the README/design notes, run the
+1. Run the real OpenAI solver on the privacy-hardened SWE-bench Pro task and
+   audit its transcript and frozen patch.
+2. Write the README/design notes, run the
    final security/reproducibility audit, push, invite reviewers, and submit.
 
 ## Fresh-session resume checklist

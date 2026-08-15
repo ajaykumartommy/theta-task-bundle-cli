@@ -1,3 +1,4 @@
+import copy
 import json
 import tempfile
 import unittest
@@ -32,7 +33,7 @@ class FakeClient:
         ]
 
     def create(self, payload, *, timeout_seconds):
-        self.payloads.append(payload)
+        self.payloads.append(copy.deepcopy(payload))
         index = len(self.payloads) - 1
         name, arguments = self.calls[index]
         return {
@@ -72,9 +73,10 @@ class OpenAIAgentTest(unittest.TestCase):
             workspace.mkdir()
             client = FakeClient()
             tools = FakeTools()
+            bundle = load_bundle(PROJECT_ROOT / "examples" / "calculator-task")
             baseline = Baseline(path=workspace, commit="a" * 40, reused=False)
             result = solve_with_openai(
-                bundle=load_bundle(PROJECT_ROOT / "examples" / "calculator-task"),
+                bundle=bundle,
                 initialized=InitializedTask(
                     baseline=baseline,
                     image_tag="example:test",
@@ -108,6 +110,15 @@ class OpenAIAgentTest(unittest.TestCase):
         )
         self.assertEqual(len([item for item in transcript if item["type"] == "tool"]), 5)
         self.assertFalse(client.payloads[0]["store"])
+        self.assertEqual(
+            client.payloads[0]["input"],
+            [{"role": "user", "content": bundle.description.read_text(encoding="utf-8")}],
+        )
+        initial_payload = json.dumps(client.payloads[0], sort_keys=True)
+        for selector in (*bundle.tests.fail_to_pass, *bundle.tests.pass_to_pass):
+            self.assertNotIn(selector, initial_payload)
+        self.assertNotIn(str(bundle.patches.hidden_tests), initial_payload)
+        self.assertNotIn(str(bundle.patches.golden), initial_payload)
 
 
 if __name__ == "__main__":

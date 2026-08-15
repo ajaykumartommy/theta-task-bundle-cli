@@ -82,6 +82,45 @@ class SolverPatchTest(unittest.TestCase):
 
         self.assertEqual((solver.path / "modify.txt").read_text(), "before\n")
 
+    def test_solver_redaction_is_invisible_and_excluded_from_frozen_patch(self) -> None:
+        private_test = self.baseline_path / "private_test.py"
+        private_test.write_text("secret selector\n", encoding="utf-8")
+        git(self.baseline_path, "add", "private_test.py")
+        git(self.baseline_path, "commit", "-m", "add selected test")
+        self.baseline = Baseline(
+            path=self.baseline_path,
+            commit=git(self.baseline_path, "rev-parse", "HEAD"),
+            reused=False,
+        )
+        redaction = self.root / "redaction.patch"
+        redaction.write_text(
+            "diff --git a/private_test.py b/private_test.py\n"
+            "deleted file mode 100644\n"
+            "--- a/private_test.py\n"
+            "+++ /dev/null\n"
+            "@@ -1 +0,0 @@\n"
+            "-secret selector\n",
+            encoding="utf-8",
+        )
+        solver_root = self.root / "solver-redacted"
+        solver_root.mkdir()
+
+        solver = prepare_solver_workspace(
+            self.baseline,
+            solver_root,
+            redaction_patch=redaction,
+        )
+        self.assertFalse((solver.path / "private_test.py").exists())
+        (solver.path / "modify.txt").write_text("after\n", encoding="utf-8")
+        frozen = capture_frozen_patch(solver, self.root / "redacted-solver.patch")
+
+        self.assertNotIn("private_test.py", frozen.changed_paths)
+        grading = self.root / "redacted-grading"
+        clone_baseline(self.baseline.path, grading)
+        apply_patch(grading, frozen.path, "redacted solver")
+        self.assertEqual((grading / "private_test.py").read_text(), "secret selector\n")
+        self.assertEqual((grading / "modify.txt").read_text(), "after\n")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -119,9 +119,14 @@ def compute_fingerprints(bundle: BundleConfig) -> Fingerprints:
     validation = _canonical_digest(validation_payload)
 
     run_payload = {
-        "fingerprint_schema": "run-v1",
+        "fingerprint_schema": "run-v2",
         "validation": validation,
         "description_sha256": sha256_file(bundle.description),
+        "solver_redaction_sha256": (
+            sha256_file(bundle.patches.solver_redaction)
+            if bundle.patches.solver_redaction is not None
+            else None
+        ),
         "visible_test_command": list(bundle.solver.visible_test_command),
         "allowed_commands": list(bundle.solver.allowed_commands),
     }

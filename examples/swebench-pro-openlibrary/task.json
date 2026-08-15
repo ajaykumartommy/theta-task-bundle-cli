@@ -40,7 +40,8 @@
   },
   "patches": {
     "hidden_tests": "hidden/tests.patch",
-    "golden": "golden/solution.patch"
+    "golden": "golden/solution.patch",
+    "solver_redaction": "hidden/solver-redaction.patch"
   },
   "solver": {
     "allowed_commands": [
@@ -53,7 +54,7 @@
       "-q",
       "-p",
       "no:cacheprovider",
-      "openlibrary/tests/core/test_wikidata.py"
+      "openlibrary/tests/core/test_olmarkdown.py"
     ]
   }
 }

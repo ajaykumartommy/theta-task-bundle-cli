@@ -7,7 +7,7 @@ import stat
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Tuple
+from typing import Optional, Tuple
 
 from task_runner.errors import ProcessExecutionError, SolverError
 from task_runner.fingerprint import sha256_file
@@ -41,15 +41,56 @@ class FrozenPatch:
     changed_paths: Tuple[str, ...]
 
 
-def prepare_solver_workspace(baseline: Baseline, root: Path) -> SolverWorkspace:
-    """Create a public worktree while keeping Git metadata outside its mount."""
+def prepare_solver_workspace(
+    baseline: Baseline,
+    root: Path,
+    *,
+    redaction_patch: Optional[Path] = None,
+) -> SolverWorkspace:
+    """Create a public worktree and commit any private-test redaction."""
 
     workspace = root / "workspace"
     git_directory = root / "solver.git"
     clone_baseline(baseline.path, workspace)
     os.replace(workspace / ".git", git_directory)
+    solver = SolverWorkspace(path=workspace, git_directory=git_directory)
+    if redaction_patch is not None:
+        try:
+            _solver_git(
+                solver,
+                ("apply", "--check", "--whitespace=nowarn", str(redaction_patch)),
+                context="check solver redaction patch",
+            )
+            _solver_git(
+                solver,
+                ("apply", "--whitespace=nowarn", str(redaction_patch)),
+                context="apply solver redaction patch",
+            )
+            _solver_git(
+                solver,
+                ("add", "--all", "--force", "--", "."),
+                context="stage solver redaction",
+            )
+            _solver_git(
+                solver,
+                (
+                    "-c",
+                    "user.name=Theta Task Runner",
+                    "-c",
+                    "user.email=runner@localhost",
+                    "-c",
+                    "commit.gpgSign=false",
+                    "commit",
+                    "--no-gpg-sign",
+                    "--message",
+                    "private test redaction",
+                ),
+                context="commit solver redaction",
+            )
+        except ProcessExecutionError as exc:
+            raise SolverError(str(exc)) from exc
     make_tree_writable(workspace)
-    return SolverWorkspace(path=workspace, git_directory=git_directory)
+    return solver
 
 
 def _solver_git(

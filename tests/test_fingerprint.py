@@ -1,3 +1,4 @@
+import json
 import shutil
 import tempfile
 import unittest
@@ -69,7 +70,23 @@ class FingerprintTest(unittest.TestCase):
         self.assertEqual(before.validation, after.validation)
         self.assertNotEqual(before.run, after.run)
 
+    def test_solver_redaction_change_only_invalidates_run(self) -> None:
+        root = self.copy_bundle()
+        config_path = root / "task.json"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        config["patches"]["solver_redaction"] = "hidden/solver-redaction.patch"
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        redaction = root / "hidden" / "solver-redaction.patch"
+        redaction.write_text("first\n", encoding="utf-8")
+        before = compute_fingerprints(load_bundle(root))
+
+        redaction.write_text("second\n", encoding="utf-8")
+        after = compute_fingerprints(load_bundle(root))
+
+        self.assertEqual(before.build, after.build)
+        self.assertEqual(before.validation, after.validation)
+        self.assertNotEqual(before.run, after.run)
+
 
 if __name__ == "__main__":
     unittest.main()
-

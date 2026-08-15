@@ -34,6 +34,22 @@ class BundleConfigTest(unittest.TestCase):
         self.assertEqual(len(bundle.tests.fail_to_pass), 2)
         self.assertEqual(len(bundle.tests.pass_to_pass), 1)
         self.assertEqual(bundle.solver.allowed_commands, ("python",))
+        self.assertIsNone(bundle.patches.solver_redaction)
+
+    def test_loads_optional_solver_redaction_inside_bundle(self) -> None:
+        root = self.copy_bundle()
+        redaction = root / "hidden" / "solver-redaction.patch"
+        redaction.write_text("example redaction\n", encoding="utf-8")
+        self.rewrite(
+            root,
+            lambda value: value["patches"].update(
+                solver_redaction="hidden/solver-redaction.patch"
+            ),
+        )
+
+        bundle = load_bundle(root)
+
+        self.assertEqual(bundle.patches.solver_redaction, redaction.resolve())
 
     def test_rejects_path_escape(self) -> None:
         root = self.copy_bundle()

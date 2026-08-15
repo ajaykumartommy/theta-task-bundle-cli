@@ -77,6 +77,8 @@ class BaselineInitializationTest(unittest.TestCase):
         self.assertFalse((solver.path / ".git").exists())
         self.assertFalse((solver.path / "tests" / "test_hidden.py").exists())
         self.assertFalse((solver.path / "solution.patch").exists())
+        self.assertFalse((solver.path / "task.json").exists())
+        self.assertFalse((solver.path / "description.md").exists())
         self.assertFalse(solver.git_directory.is_relative_to(solver.path))
 
 
