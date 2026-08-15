@@ -287,6 +287,24 @@ its workspace. The runner preserved that binary file in the frozen patch. This
 is intentional: silently filtering solver-created artifacts would make the
 reported candidate differ from what was actually graded.
 
+A second independent official instance is packaged at
+`examples/swebench-pro-openlibrary-runeberg/`:
+
+```bash
+task init examples/swebench-pro-openlibrary-runeberg
+task validate examples/swebench-pro-openlibrary-runeberg
+
+task run examples/swebench-pro-openlibrary-runeberg \
+  --solver openai \
+  --model gpt-5.6
+```
+
+Its [evaluation artifact](examples/swebench-pro-openlibrary-runeberg/evaluation.json)
+records strict baseline/golden validation, a deterministic reference run, and
+a real agent run. The live agent used 21 tool actions, passed 31 public tests,
+changed only two source files, and passed the independent F2P and P2P selectors
+after its frozen patch was applied to a fresh baseline.
+
 ## Development and verification
 
 Run the fast suite:

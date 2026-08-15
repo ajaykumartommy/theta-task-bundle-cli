@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "task_id": "swebench-pro-openlibrary-runeberg",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/internetarchive/openlibrary.git",
+    "commit": "b70f9abab445676042e5c300dcf5dd8eac4afd18"
+  },
+  "description": "description.md",
+  "environment": {
+    "dockerfile": "environment/Dockerfile",
+    "workdir": "/workspace"
+  },
+  "tests": {
+    "adapter": "pytest",
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "{selector}",
+      "--junitxml={report}"
+    ],
+    "timeout_seconds": 180,
+    "fail_to_pass": [
+      "openlibrary/plugins/worksearch/tests/test_worksearch.py::test_get_doc"
+    ],
+    "pass_to_pass": [
+      "openlibrary/plugins/worksearch/tests/test_worksearch.py::test_process_facet"
+    ]
+  },
+  "patches": {
+    "hidden_tests": "hidden/tests.patch",
+    "golden": "golden/solution.patch",
+    "solver_redaction": "hidden/solver-redaction.patch"
+  },
+  "solver": {
+    "allowed_commands": [
+      "python"
+    ],
+    "visible_test_command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "openlibrary/tests/core/test_olmarkdown.py"
+    ]
+  }
+}

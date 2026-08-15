@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-08-15",
+  "benchmark": {
+    "name": "SWE-bench Pro",
+    "dataset": "ScaleAI/SWE-bench_Pro",
+    "dataset_revision": "7ab5114912baf22bb098818e604c02fe7ad2c11f",
+    "instance_id": "instance_internetarchive__openlibrary-e010b2a13697de70170033902ba2e27a1e1acbe9-v0f5aece3601a5b4419f7ccec1dbda2071be28ee4",
+    "repository": "internetarchive/openlibrary",
+    "base_commit": "b70f9abab445676042e5c300dcf5dd8eac4afd18",
+    "environment_image": "jefzda/sweap-images@sha256:bc8926c47ffdb38edd165d80c776044a277cf5fd0c6fab80420d928917d4a65e"
+  },
+  "source_patches": {
+    "hidden_tests_sha256": "8058782e9290177a8e2cf71d7472b09ccdc0431268766bcac00072ca83a4ddb9",
+    "golden_sha256": "94dfb2ada929e197ddd66059b67b1feacad88103fd99acb7797eb1e3f6c42f3e"
+  },
+  "runner": {
+    "build_fingerprint": "03241a590ecede94aed40eff356078066f385c8ee043309a5e5706deaef12ff9",
+    "validation_fingerprint": "de3249965b490156d21e083498b5a9c8691a9213b2b564444684cd46d31e8e34",
+    "run_fingerprint": "f574b0e4b57cb622e67b882232dad1f8b4141080847a0b118663472b873c9a25",
+    "sanitized_baseline_commit": "bf6cb3fc0dc50624d4c5e3ef063585415f7c4e20",
+    "built_image_id": "sha256:4e209b450289e74fb60e5f78e7a52c88c6f373959dd0c9c2ec6f93150e85d715"
+  },
+  "initialization": {
+    "command_id": "cmd_523688dec40247d58161f9fc348f89fd",
+    "status": "succeeded"
+  },
+  "baseline_validation": {
+    "command_id": "cmd_0645a9093b3940099eed1807761619de",
+    "valid": true,
+    "fail_to_pass": {
+      "expected": "assertion_failure",
+      "observed": "assertion_failure",
+      "selectors": 1
+    },
+    "pass_to_pass": {
+      "expected": "pass",
+      "observed": "pass",
+      "selectors": 1
+    },
+    "golden": {
+      "expected": "pass",
+      "observed": "pass",
+      "selectors": 2
+    }
+  },
+  "evaluation": {
+    "command_id": "cmd_b7334ba494454e359899f9f971a24c23",
+    "solver": "deterministic_patch",
+    "candidate_patch_sha256": "dffef55eef818dcb842085f62502ab3d12f4b5386c2c8b4e5db322586e981777",
+    "changed_paths": [
+      "openlibrary/book_providers.py",
+      "openlibrary/i18n/messages.pot",
+      "openlibrary/macros/RawQueryCarousel.html",
+      "openlibrary/plugins/worksearch/code.py",
+      "openlibrary/plugins/worksearch/schemes/works.py",
+      "openlibrary/templates/book_providers/runeberg_download_options.html",
+      "openlibrary/templates/book_providers/runeberg_read_button.html"
+    ],
+    "fail_to_pass": {
+      "passed": 1,
+      "total": 1
+    },
+    "pass_to_pass": {
+      "passed": 1,
+      "total": 1
+    },
+    "solved": true
+  },
+  "live_agent_evaluation": {
+    "command_id": "cmd_c97c46b638cc4e5d80f28a4dd6e108e0",
+    "solver": "openai_responses_tool_loop",
+    "requested_model": "gpt-5.6",
+    "reported_model": "gpt-5.6-sol",
+    "steps": 21,
+    "duration_ms": 88510,
+    "candidate_patch_sha256": "fb31e02fa2b708a43e5fade7f52c4c3b4432d1b3b681f0decc3ec7fb9b38a5b6",
+    "changed_paths": [
+      "openlibrary/plugins/worksearch/code.py",
+      "openlibrary/plugins/worksearch/schemes/works.py"
+    ],
+    "visible_tests": {
+      "passed": 31,
+      "total": 31
+    },
+    "fail_to_pass": {
+      "passed": 1,
+      "total": 1
+    },
+    "pass_to_pass": {
+      "passed": 1,
+      "total": 1
+    },
+    "solved": true
+  },
+  "notes": [
+    "The official hidden-test and golden patches match the dataset row byte-for-byte.",
+    "Selected P2P and F2P tests are removed from the solver view by a trusted redaction commit that is excluded from the candidate patch.",
+    "A mandatory pre-solver gate verified that every configured grading-test file was absent before the solver received control.",
+    "The upstream image's embedded /app repository and Git metadata are removed before solver commands can run.",
+    "The live agent was not shown selected test paths, task metadata, hidden or golden patches, /app, or Git history.",
+    "The live agent's attempted git command was rejected by the bundle command allowlist; only python was allowed.",
+    "The frozen live patch changed two source files, and grading applied only that patch plus hidden tests to a fresh baseline.",
+    "Validation and grading ran each selector in a separate network-disabled container.",
+    "The amd64 benchmark environment ran under Docker Desktop emulation on an arm64 macOS host."
+  ]
+}
