@@ -87,6 +87,27 @@ class BundleConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, "cannot appear in both"):
             load_bundle(root)
 
+    def test_rejects_non_relative_grading_selector_paths(self) -> None:
+        for selector in (
+            "../secret.py::test_secret",
+            "/secret.py::test_secret",
+            "./tests/test_hidden.py::test_secret",
+        ):
+            with self.subTest(selector=selector):
+                root = self.copy_bundle()
+                self.rewrite(
+                    root,
+                    lambda value: value["tests"].update(
+                        fail_to_pass=[selector]
+                    ),
+                )
+
+                with self.assertRaisesRegex(
+                    ConfigError,
+                    "normalized repository-relative paths",
+                ):
+                    load_bundle(root)
+
     def test_visible_test_executable_must_be_allowlisted(self) -> None:
         root = self.copy_bundle()
         self.rewrite(root, lambda value: value["solver"].update(allowed_commands=["npm"]))

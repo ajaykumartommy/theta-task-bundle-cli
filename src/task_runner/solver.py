@@ -6,8 +6,8 @@ import os
 import stat
 import time
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Optional, Tuple
+from pathlib import Path, PurePosixPath
+from typing import Optional, Sequence, Tuple
 
 from task_runner.errors import ProcessExecutionError, SolverError
 from task_runner.fingerprint import sha256_file
@@ -39,6 +39,43 @@ class FrozenPatch:
     sha256: str
     size_bytes: int
     changed_paths: Tuple[str, ...]
+
+
+def verify_selected_tests_hidden(
+    solver: SolverWorkspace,
+    selectors: Sequence[str],
+) -> None:
+    """Fail closed if any selected grading-test file is solver-readable."""
+
+    visible_paths = []
+    invalid_selectors = []
+    for selector in selectors:
+        path_text = selector.split("::", 1)[0]
+        relative = PurePosixPath(path_text)
+        if (
+            not path_text
+            or relative.is_absolute()
+            or ".." in relative.parts
+            or relative == PurePosixPath(".")
+            or relative.as_posix() != path_text
+        ):
+            invalid_selectors.append(selector)
+            continue
+        candidate = solver.path.joinpath(*relative.parts)
+        if os.path.lexists(candidate):
+            visible_paths.append(relative.as_posix())
+
+    if invalid_selectors:
+        raise SolverError(
+            "grading selectors must start with normalized repository-relative paths: "
+            + ", ".join(sorted(invalid_selectors))
+        )
+    if visible_paths:
+        paths = ", ".join(sorted(set(visible_paths)))
+        raise SolverError(
+            "selected grading-test files remain visible to the solver: "
+            f"{paths}; remove them with patches.solver_redaction"
+        )
 
 
 def prepare_solver_workspace(

@@ -34,17 +34,22 @@ def run_process(
         raise ValueError("argv must contain non-empty strings")
 
     started = time.monotonic()
-    process = subprocess.Popen(
-        list(argv),
-        cwd=str(cwd) if cwd is not None else None,
-        env=dict(environment) if environment is not None else None,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        errors="replace",
-        start_new_session=True,
-    )
+    try:
+        process = subprocess.Popen(
+            list(argv),
+            cwd=str(cwd) if cwd is not None else None,
+            env=dict(environment) if environment is not None else None,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+            start_new_session=True,
+        )
+    except OSError as exc:
+        raise ProcessExecutionError(
+            f"could not start {argv[0]!r}: {exc.strerror or exc}"
+        ) from exc
     timed_out = False
     try:
         stdout, stderr = process.communicate(timeout=timeout_seconds)
@@ -73,4 +78,3 @@ def require_success(result: ProcessResult, context: str) -> ProcessResult:
             f"{context} exited with {result.exit_code}: {detail[-2000:]}"
         )
     return result
-

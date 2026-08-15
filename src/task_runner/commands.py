@@ -18,6 +18,7 @@ from task_runner.solver import (
     capture_frozen_patch,
     prepare_solver_workspace,
     solve_with_patch,
+    verify_selected_tests_hidden,
 )
 from task_runner.state import StateLayout
 from task_runner.validate import validate_task
@@ -292,11 +293,26 @@ def run_bundle(
                 Path(temporary),
                 redaction_patch=bundle.patches.solver_redaction,
             )
-            if bundle.patches.solver_redaction is not None:
-                command.event(
-                    phase="boundary",
-                    message="selected grading tests removed from solver workspace",
-                )
+            verify_selected_tests_hidden(
+                solver_workspace,
+                (*bundle.tests.fail_to_pass, *bundle.tests.pass_to_pass),
+            )
+            command.event(
+                phase="boundary",
+                message="selected grading-test files are absent from solver workspace",
+                data={
+                    "selected_file_count": len(
+                        {
+                            selector.split("::", 1)[0]
+                            for selector in (
+                                *bundle.tests.fail_to_pass,
+                                *bundle.tests.pass_to_pass,
+                            )
+                        }
+                    ),
+                    "redaction_applied": bundle.patches.solver_redaction is not None,
+                },
+            )
             if solver_kind == "patch":
                 assert solver_patch is not None
                 solver_result = solve_with_patch(solver_workspace, solver_patch)

@@ -10,6 +10,7 @@ from task_runner.solver import (
     capture_frozen_patch,
     prepare_solver_workspace,
     solve_with_patch,
+    verify_selected_tests_hidden,
 )
 from task_runner.workspace import apply_patch, clone_baseline
 
@@ -120,6 +121,60 @@ class SolverPatchTest(unittest.TestCase):
         apply_patch(grading, frozen.path, "redacted solver")
         self.assertEqual((grading / "private_test.py").read_text(), "secret selector\n")
         self.assertEqual((grading / "modify.txt").read_text(), "after\n")
+
+    def test_rejects_selected_grading_file_left_in_solver_workspace(self) -> None:
+        selected_test = self.baseline_path / "tests" / "test_selected.py"
+        selected_test.parent.mkdir()
+        selected_test.write_text("def test_private(): pass\n", encoding="utf-8")
+        git(self.baseline_path, "add", ".")
+        git(self.baseline_path, "commit", "-m", "add selected test")
+        self.baseline = Baseline(
+            path=self.baseline_path,
+            commit=git(self.baseline_path, "rev-parse", "HEAD"),
+            reused=False,
+        )
+        solver_root = self.root / "solver-visible-selected"
+        solver_root.mkdir()
+        solver = prepare_solver_workspace(self.baseline, solver_root)
+
+        with self.assertRaisesRegex(
+            SolverError,
+            "selected grading-test files remain visible",
+        ):
+            verify_selected_tests_hidden(
+                solver,
+                ("tests/test_selected.py::test_private",),
+            )
+
+    def test_accepts_selected_grading_paths_that_are_absent(self) -> None:
+        solver_root = self.root / "solver-hidden-selected"
+        solver_root.mkdir()
+        solver = prepare_solver_workspace(self.baseline, solver_root)
+
+        verify_selected_tests_hidden(
+            solver,
+            (
+                "tests/test_hidden.py::test_failure",
+                "tests/test_hidden.py::test_regression",
+            ),
+        )
+
+    def test_rejects_non_relative_grading_selector_paths(self) -> None:
+        solver_root = self.root / "solver-invalid-selector"
+        solver_root.mkdir()
+        solver = prepare_solver_workspace(self.baseline, solver_root)
+
+        for selector in (
+            "../secret.py::test_secret",
+            "/secret.py::test_secret",
+            "./tests/test_hidden.py::test_secret",
+        ):
+            with self.subTest(selector=selector):
+                with self.assertRaisesRegex(
+                    SolverError,
+                    "normalized repository-relative paths",
+                ):
+                    verify_selected_tests_hidden(solver, (selector,))
 
 
 if __name__ == "__main__":

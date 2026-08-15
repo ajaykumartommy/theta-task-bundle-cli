@@ -1,6 +1,7 @@
 import sys
 import unittest
 
+from task_runner.errors import ProcessExecutionError
 from task_runner.process import run_process
 
 
@@ -25,7 +26,13 @@ class ProcessTest(unittest.TestCase):
         self.assertTrue(result.timed_out)
         self.assertLess(result.duration_ms, 2000)
 
+    def test_missing_executable_has_a_stable_domain_error(self) -> None:
+        with self.assertRaisesRegex(ProcessExecutionError, "could not start"):
+            run_process(
+                ("theta-definitely-not-an-installed-command",),
+                timeout_seconds=1,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
-

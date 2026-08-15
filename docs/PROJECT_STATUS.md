@@ -81,9 +81,10 @@ must explicitly cover:
 - Fingerprint all build- and validation-affecting inputs before reusing state.
 - Inject hidden test and golden patches only in trusted validation/grading
   phases.
-- Apply an optional trusted solver-redaction patch as an external Git commit so
-  selected public P2P tests are absent from the model view but are not included
-  in the candidate patch.
+- Apply a trusted solver-redaction patch as an external Git commit when selected
+  tests exist in the baseline, then fail closed unless every configured P2P/F2P
+  test file is absent from the solver view. The redaction is not included in the
+  candidate patch.
 
 ## Current implementation state
 
@@ -157,7 +158,7 @@ must explicitly cover:
   edits require prior reads, command executables are bundle-allowlisted, and
   argv is passed without a host shell. Agent commands run with no network,
   bounded resources, and whole-loop/step budgets.
-- Forty-one fast tests pass. The real-solver startup path gives a stable,
+- Forty-seven fast tests pass. The real-solver startup path gives a stable,
   recorded `solver_failed` error when `OPENAI_API_KEY` is absent, while the
   deterministic end-to-end regression still reports `solved: true`.
 - Two opt-in Docker integration tests also pass: a forced full lifecycle and a
@@ -193,13 +194,47 @@ must explicitly cover:
   `cmd_0b086a1b46cb4bc8bfe313320bfbeb65` still produced the exact official
   candidate patch (`sha256:4c6d940a...`) and passed all nine fresh-grader
   selectors. Both opt-in Docker integration tests also pass.
+- The post-audit solver boundary no longer trusts redaction configuration: every
+  selected selector must begin with a normalized repository-relative path, and
+  `task run` stops with `solver_failed` before either solver if that file is
+  still present. Focused tests cover visible files, missing files, traversal,
+  absolute paths, command failure recording, and solver non-invocation.
+- Deterministic command `cmd_7554f43c62aa432391d874149c85ffe6`
+  exercised the new mandatory privacy gate on the OpenLibrary bundle, preserved
+  the official frozen patch hash, passed all nine fresh-grader selectors, and
+  was retrieved successfully through `task show`.
+- Missing host executables now surface as stable `process_failed` domain errors
+  instead of raw Python exceptions.
+
+## Audit findings and deliberate limits
+
+- No remaining implementation deviation was found in the required
+  init/validate/run/show lifecycle or in the rejection-focused evaluator
+  invariants.
+- Submission documentation is still incomplete: the README and three-plus
+  design paragraphs must be written before review.
+- The bundled deterministic SWE-bench Pro evaluation satisfies the assignment's
+  explicit “even a stub” allowance. A real OpenAI SWE run is still planned as
+  stronger evidence, not as a minimum-requirement blocker.
+- Version 1 intentionally supports pytest/JUnit semantics only. Container build
+  and command execution are language-neutral; another framework needs a result
+  adapter and schema entry rather than changes to the isolation lifecycle.
+- Selected grading tests must live in dedicated files if all non-selected tests
+  are to remain visible. File-level redaction is deliberately simple and
+  auditable; both included bundles meet this authoring constraint.
+- Task authors control Dockerfiles and base images. The runner prevents host
+  access and excludes bundle secrets from its build context, but it does not
+  prove an arbitrary third-party image contains no duplicate source checkout.
+  The pinned OpenLibrary image is explicitly scrubbed because it did contain
+  one.
 
 ## Immediate next step
 
-1. Run the real OpenAI solver on the privacy-hardened SWE-bench Pro task and
+1. Write the README and design notes, including bundle authoring, trust
+   boundaries, failure semantics, and exact demo commands.
+2. Run the real OpenAI solver on the privacy-hardened SWE-bench Pro task and
    audit its transcript and frozen patch.
-2. Write the README/design notes, run the
-   final security/reproducibility audit, push, invite reviewers, and submit.
+3. Run the final release checks, push, invite reviewers, and submit.
 
 ## Fresh-session resume checklist
 

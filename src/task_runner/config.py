@@ -110,6 +110,25 @@ def _selectors(value: Any, context: str) -> Tuple[str, ...]:
     return tuple(value)
 
 
+def _grading_selectors(value: Any, context: str) -> Tuple[str, ...]:
+    selectors = _selectors(value, context)
+    for selector in selectors:
+        path_text = selector.split("::", 1)[0]
+        relative = PurePosixPath(path_text)
+        if (
+            not path_text
+            or relative.is_absolute()
+            or ".." in relative.parts
+            or relative == PurePosixPath(".")
+            or relative.as_posix() != path_text
+        ):
+            raise ConfigError(
+                f"{context} entries must start with normalized "
+                "repository-relative paths"
+            )
+    return selectors
+
+
 def _bundle_path(root: Path, value: Any, context: str, *, directory: bool = False) -> Path:
     relative = Path(_string(value, context))
     if relative.is_absolute():
@@ -216,8 +235,14 @@ def load_bundle(bundle_path: Path) -> BundleConfig:
         raise ConfigError("tests.timeout_seconds must be an integer")
     if not 1 <= timeout_seconds <= 3600:
         raise ConfigError("tests.timeout_seconds must be between 1 and 3600")
-    fail_to_pass = _selectors(tests_raw["fail_to_pass"], "tests.fail_to_pass")
-    pass_to_pass = _selectors(tests_raw["pass_to_pass"], "tests.pass_to_pass")
+    fail_to_pass = _grading_selectors(
+        tests_raw["fail_to_pass"],
+        "tests.fail_to_pass",
+    )
+    pass_to_pass = _grading_selectors(
+        tests_raw["pass_to_pass"],
+        "tests.pass_to_pass",
+    )
     if not fail_to_pass:
         raise ConfigError("tests.fail_to_pass must contain at least one selector")
     overlap = sorted(set(fail_to_pass) & set(pass_to_pass))

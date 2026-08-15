@@ -36,7 +36,7 @@
     }
   },
   "evaluation": {
-    "command_id": "cmd_0b086a1b46cb4bc8bfe313320bfbeb65",
+    "command_id": "cmd_7554f43c62aa432391d874149c85ffe6",
     "solver": "deterministic_patch",
     "candidate_patch_sha256": "4c6d940a5fc0c088d9ef7942f46d7cb288c1c007d22c62a774af3e5fce3f9028",
     "changed_paths": [
@@ -57,6 +57,7 @@
   "notes": [
     "The official hidden-test and golden patches are preserved byte-for-byte from the dataset row.",
     "Selected P2P and F2P tests are removed from the solver view by a trusted redaction commit that is excluded from the candidate patch.",
+    "A mandatory pre-solver gate verified that every configured grading-test file was absent before the solver received control.",
     "The upstream image's embedded /app repository is removed before solver commands can run.",
     "Validation and grading ran each selector in a separate network-disabled container.",
     "The amd64 benchmark environment ran under Docker Desktop emulation on an arm64 macOS host."
