@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "task_id": "calculator-addition",
+  "repository": {
+    "type": "local",
+    "path": "repository"
+  },
+  "description": "description.md",
+  "environment": {
+    "dockerfile": "environment/Dockerfile",
+    "workdir": "/workspace"
+  },
+  "tests": {
+    "adapter": "pytest",
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "{selector}",
+      "--junitxml={report}"
+    ],
+    "timeout_seconds": 20,
+    "fail_to_pass": [
+      "tests/test_hidden.py::test_adds_positive_numbers",
+      "tests/test_hidden.py::test_adds_negative_numbers"
+    ],
+    "pass_to_pass": [
+      "tests/test_hidden.py::test_zero_plus_zero_is_stable"
+    ]
+  },
+  "patches": {
+    "hidden_tests": "hidden/tests.patch",
+    "golden": "golden/solution.patch"
+  },
+  "solver": {
+    "visible_test_command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_visible.py"
+    ]
+  }
+}
+

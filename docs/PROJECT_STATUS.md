@@ -87,10 +87,9 @@ must explicitly cover:
 - [x] Private GitHub repository created and connected.
 - [x] Initial `.gitignore` committed and pushed.
 - [x] Durable session instructions and handoff established.
-- [ ] Docker environment verified. The user is currently installing Docker CLI
-      with Colima or Docker Desktop.
-- [ ] Python project skeleton created.
-- [ ] Manual calculator task created and demonstrated.
+- [x] Docker Desktop engine verified with `hello-world` on Linux/arm64.
+- [x] Minimal standard-library Python project skeleton created.
+- [x] Manual calculator task created and demonstrated in an isolated container.
 - [ ] Bundle configuration and fingerprinting implemented.
 - [ ] SQLite command lifecycle implemented.
 - [ ] Docker-backed initialization implemented.
@@ -102,15 +101,24 @@ must explicitly cover:
 - [ ] README, design notes, final audit, reviewer invitations, and submission
       completed.
 
+## Verified calculator lifecycle
+
+- The public-only baseline image passed two visible tests.
+- The hidden pass-to-pass selector passed on the baseline.
+- Both fail-to-pass selectors produced real pytest assertion failures.
+- A nonexistent selector produced exit 4 with no tests collected, proving why
+  nonzero exit status alone is insufficient.
+- Applying the golden patch in a trusted temporary grading copy made all five
+  visible and hidden tests pass.
+
 ## Immediate next step
 
-When Docker installation finishes:
-
-1. Run `docker version` and `docker run --rm hello-world`.
-2. Create the minimal Python package skeleton.
-3. Create a deliberately broken calculator repository, visible tests, hidden
-   pass-to-pass/fail-to-pass tests, and a golden patch.
-4. Manually demonstrate baseline and golden transitions before automating them.
+1. Implement strict loading and validation of the versioned JSON bundle.
+2. Compute separate build and validation fingerprints from every relevant
+   input.
+3. Implement SQLite command, event, artifact, and test-result records.
+4. Add unit tests for malformed bundles, fingerprint invalidation, and command
+   finalization on errors.
 
 ## Fresh-session resume checklist
 
@@ -124,4 +132,3 @@ For Codex CLI, the saved interactive session can also be resumed from this
 working directory with `codex resume --last`. Even when resuming is unavailable,
 the Git repository, `AGENTS.md`, this handoff, tests, and commit history remain
 the source of truth.
-
