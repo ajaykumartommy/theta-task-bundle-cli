@@ -1,12 +1,16 @@
 import copy
+import io
 import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 from task_runner.config import load_bundle
+from task_runner.errors import SolverError
 from task_runner.initialize import Baseline, InitializedTask
-from task_runner.openai_agent import solve_with_openai
+from task_runner.openai_agent import OpenAIResponsesClient, solve_with_openai
 from task_runner.solver import SolverWorkspace
 
 
@@ -65,7 +69,89 @@ class FakeTools:
         return {"accepted": True}
 
 
+class FakeHTTPResponse:
+    def __init__(self, value):
+        self.body = json.dumps(value).encode("utf-8")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        return False
+
+    def read(self):
+        return self.body
+
+
 class OpenAIAgentTest(unittest.TestCase):
+    def test_client_retries_one_transient_http_error(self) -> None:
+        events = []
+        rate_limit = urllib.error.HTTPError(
+            "https://api.openai.com/v1/responses",
+            429,
+            "rate limited",
+            {"Retry-After": "0"},
+            io.BytesIO(b"try again"),
+        )
+        response = FakeHTTPResponse({"id": "resp_retry", "output": []})
+        client = OpenAIResponsesClient(
+            api_key="test-key",
+            event=lambda phase, message, data: events.append((phase, message, data)),
+        )
+
+        with mock.patch(
+            "task_runner.openai_agent.urllib.request.urlopen",
+            side_effect=[rate_limit, response],
+        ) as urlopen:
+            value = client.create({"model": "test-model"}, timeout_seconds=30)
+
+        self.assertEqual(value["id"], "resp_retry")
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertEqual(events[0][0], "agent")
+        self.assertEqual(events[0][1], "retrying transient model request")
+        self.assertEqual(events[0][2]["status_code"], 429)
+
+    def test_client_does_not_retry_permanent_http_error(self) -> None:
+        unauthorized = urllib.error.HTTPError(
+            "https://api.openai.com/v1/responses",
+            401,
+            "unauthorized",
+            {},
+            io.BytesIO(b"bad key"),
+        )
+        client = OpenAIResponsesClient(api_key="test-key")
+
+        with mock.patch(
+            "task_runner.openai_agent.urllib.request.urlopen",
+            side_effect=unauthorized,
+        ) as urlopen:
+            with self.assertRaisesRegex(SolverError, "HTTP 401: bad key"):
+                client.create({"model": "test-model"}, timeout_seconds=30)
+
+        self.assertEqual(urlopen.call_count, 1)
+
+    def test_client_retries_a_transient_error_only_once(self) -> None:
+        errors = [
+            urllib.error.HTTPError(
+                "https://api.openai.com/v1/responses",
+                503,
+                "unavailable",
+                {"Retry-After": "0"},
+                io.BytesIO(message),
+            )
+            for message in (b"first", b"second")
+        ]
+        client = OpenAIResponsesClient(api_key="test-key")
+
+        with mock.patch(
+            "task_runner.openai_agent.urllib.request.urlopen",
+            side_effect=errors,
+        ) as urlopen:
+            with self.assertRaisesRegex(SolverError, "HTTP 503: second"):
+                client.create({"model": "test-model"}, timeout_seconds=30)
+
+        self.assertEqual(urlopen.call_count, 2)
+
     def test_iterates_through_tools_and_replays_reasoning_items(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

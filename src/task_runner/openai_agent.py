@@ -20,6 +20,8 @@ from task_runner.solver import SolverResult, SolverWorkspace
 
 RESPONSES_URL = "https://api.openai.com/v1/responses"
 EventCallback = Callable[[str, str, Optional[Dict[str, object]]], None]
+TRANSIENT_HTTP_STATUS = frozenset({429, 500, 502, 503, 504})
+MAX_RETRY_DELAY_SECONDS = 2.0
 
 
 def _object_schema(properties: Dict[str, Any], required: List[str]) -> Dict[str, Any]:
@@ -165,8 +167,13 @@ failure, and iterate when needed. Call finish only when your implementation is r
 
 
 class OpenAIResponsesClient:
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        event: Optional[EventCallback] = None,
+    ):
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "")
+        self.event = event
         if not self.api_key:
             raise SolverError(
                 "OPENAI_API_KEY is required for --solver openai; use --solver patch "
@@ -174,23 +181,61 @@ class OpenAIResponsesClient:
             )
 
     def create(self, payload: Dict[str, Any], *, timeout_seconds: int) -> Dict[str, Any]:
-        request = urllib.request.Request(
-            RESPONSES_URL,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
-                body = response.read()
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[-4000:]
-            raise SolverError(f"OpenAI Responses API returned HTTP {exc.code}: {detail}") from exc
-        except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
-            raise SolverError(f"OpenAI Responses API request failed: {exc}") from exc
+        deadline = time.monotonic() + timeout_seconds
+        body = b""
+        for attempt in range(2):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise SolverError("OpenAI Responses API request exceeded its deadline")
+            request = urllib.request.Request(
+                RESPONSES_URL,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=remaining) as response:
+                    body = response.read()
+                break
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[-4000:]
+                if attempt or exc.code not in TRANSIENT_HTTP_STATUS:
+                    raise SolverError(
+                        f"OpenAI Responses API returned HTTP {exc.code}: {detail}"
+                    ) from exc
+
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    requested_delay = float(retry_after) if retry_after else 1.0
+                except ValueError:
+                    requested_delay = 1.0
+                retry_budget = deadline - time.monotonic()
+                if retry_budget <= 0:
+                    raise SolverError(
+                        f"OpenAI Responses API returned HTTP {exc.code}: {detail}"
+                    ) from exc
+                delay = min(
+                    max(requested_delay, 0.0),
+                    MAX_RETRY_DELAY_SECONDS,
+                    retry_budget,
+                )
+                if self.event is not None:
+                    self.event(
+                        "agent",
+                        "retrying transient model request",
+                        {
+                            "attempt": 2,
+                            "status_code": exc.code,
+                            "delay_ms": int(delay * 1000),
+                        },
+                    )
+                if delay:
+                    time.sleep(delay)
+            except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
+                raise SolverError(f"OpenAI Responses API request failed: {exc}") from exc
         try:
             value = json.loads(body)
         except json.JSONDecodeError as exc:
@@ -231,7 +276,7 @@ def solve_with_openai(
 
     started = time.monotonic()
     deadline = started + timeout_seconds
-    api = client or OpenAIResponsesClient()
+    api = client or OpenAIResponsesClient(event=event)
     executor = tools or AgentTools(
         bundle=bundle,
         initialized=initialized,

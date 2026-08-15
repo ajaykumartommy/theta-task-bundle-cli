@@ -13,7 +13,47 @@ from task_runner.commands import init_bundle, run_bundle, validate_bundle
 from task_runner.config import load_bundle
 from task_runner.database import Database
 from task_runner.errors import RecordNotFoundError, TaskRunnerError
-from task_runner.fingerprint import compute_fingerprints
+from task_runner.fingerprint import compute_fingerprints, sha256_file
+
+
+LOG_CONTENT_LIMIT_BYTES = 64 * 1024
+
+
+def _load_text_logs(record: dict) -> list:
+    """Load verified stdout/stderr artifacts for explicit CLI inspection."""
+
+    logs = []
+    for artifact in record.get("artifacts", []):
+        kind = artifact.get("kind", "")
+        if not (kind.endswith("_stdout") or kind.endswith("_stderr")):
+            continue
+
+        entry = {
+            "kind": kind,
+            "path": artifact.get("path"),
+            "sha256": artifact.get("sha256"),
+        }
+        path = Path(str(entry["path"]))
+        try:
+            if not path.is_file():
+                entry["status"] = "missing"
+            elif sha256_file(path) != entry["sha256"]:
+                entry["status"] = "digest_mismatch"
+            else:
+                content = path.read_bytes()
+                entry.update(
+                    {
+                        "status": "ok",
+                        "content": content[:LOG_CONTENT_LIMIT_BYTES].decode(
+                            "utf-8", errors="replace"
+                        ),
+                        "truncated": len(content) > LOG_CONTENT_LIMIT_BYTES,
+                    }
+                )
+        except OSError as exc:
+            entry.update({"status": "unreadable", "error": str(exc)})
+        logs.append(entry)
+    return logs
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -115,6 +155,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path(".task-runner/state.db"),
     )
+    show_parser.add_argument(
+        "--with-logs",
+        action="store_true",
+        help="include verified, size-bounded stdout/stderr artifact contents",
+    )
     return parser
 
 
@@ -184,6 +229,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             record = Database(args.database).get_command(args.command_id)
             if record is None:
                 raise RecordNotFoundError(f"command does not exist: {args.command_id}")
+            if args.with_logs:
+                record["logs"] = _load_text_logs(record)
             print(json.dumps(record, indent=2, sort_keys=True))
             return 0
     except TaskRunnerError as exc:
