@@ -107,8 +107,9 @@ must explicitly cover:
       SWE-bench Pro task.
 - [x] Adversarial and opt-in Docker lifecycle tests implemented.
 - [x] SWE-bench Pro OpenLibrary example recorded and run end to end.
-- [ ] README, design notes, final audit, reviewer invitations, and submission
-      completed.
+- [x] README usage and separate architecture/tradeoff design notes completed.
+- [x] Final release and evaluator-style audit completed.
+- [ ] Reviewer invitations and submission completed.
 
 ## Verified calculator lifecycle
 
@@ -160,7 +161,7 @@ must explicitly cover:
   edits require prior reads, command executables are bundle-allowlisted, and
   argv is passed without a host shell. Agent commands run with no network,
   bounded resources, and whole-loop/step budgets.
-- Forty-seven fast tests pass. The real-solver startup path gives a stable,
+- Forty-eight fast tests pass. The real-solver startup path gives a stable,
   recorded `solver_failed` error when `OPENAI_API_KEY` is absent, while the
   deterministic end-to-end regression still reports `solved: true`.
 - Two opt-in Docker integration tests also pass: a forced full lifecycle and a
@@ -223,14 +224,29 @@ must explicitly cover:
 - The live command report, transcript, and patch hashes match their SQLite
   artifact records. No solver/grader container or temporary workspace remains,
   and the repository worktree remained untouched by the isolated run.
+- Release verification repeated all 48 fast tests and both opt-in Docker
+  lifecycle tests successfully. Source/tests also compile under Python 3.9,
+  both bundle configs and the portable evaluation artifact parse as valid JSON,
+  and `git diff --check` is clean.
+- A fresh Python 3.9 virtual environment was upgraded to a current
+  pip/setuptools, installed the project as an editable package, and exposed
+  `task 0.1.0`. That installed entry point completed calculator `init`, forced
+  validation, deterministic `run` with `solved: true`, and `show` against an
+  independent temporary state directory. `pip check` found no broken
+  requirements.
+- Repository-hygiene scans found no credential/private-key patterns, tracked
+  ignored files, assignment/feedback material, local databases, transcripts,
+  logs, or bytecode. No named task container or task-runner temporary workspace
+  remains.
 
 ## Audit findings and deliberate limits
 
 - No remaining implementation deviation was found in the required
   init/validate/run/show lifecycle or in the rejection-focused evaluator
   invariants.
-- Submission documentation is still incomplete: the README and three-plus
-  design paragraphs must be written before review.
+- Submission documentation now includes runnable CLI usage, bundle authoring,
+  failure semantics, trust boundaries, limitations, SWE evidence, and a
+  separate multi-section design document.
 - The portable evaluation artifact records both the deterministic official
   patch run and the successful real OpenAI solver run. Generated transcripts,
   patches, and SQLite state remain ignored local artifacts by design.
@@ -248,9 +264,9 @@ must explicitly cover:
 
 ## Immediate next step
 
-1. Write the README and design notes, including bundle authoring, trust
-   boundaries, failure semantics, and exact demo commands.
-2. Run the final release checks, push, invite reviewers, and submit.
+1. Commit the final documentation and CLI error-boundary polish.
+2. Push the polished private repository, then let Ajay validate it before
+   reviewer invitations and submission.
 
 ## Fresh-session resume checklist
 

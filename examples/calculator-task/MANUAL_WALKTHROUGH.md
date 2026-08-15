@@ -12,8 +12,8 @@ The manual lifecycle demonstrates four facts:
 3. The known golden patch applies cleanly to a fresh baseline.
 4. The golden patch makes every selected grading test pass.
 
-The CLI will automate these transitions. It must not treat an arbitrary
-nonzero process exit as proof of an expected fail-to-pass assertion.
+The CLI automates these transitions. It does not treat an arbitrary nonzero
+process exit as proof of an expected fail-to-pass assertion.
 
 ## Verified result
 
@@ -33,4 +33,3 @@ The two nonzero outcomes are deliberately different. Exit 1 came with one
 collected test case and an assertion failure. Exit 4 came with no matching test
 case. Strict validation must accept only the former for a baseline
 fail-to-pass expectation.
-
