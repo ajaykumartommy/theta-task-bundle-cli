@@ -10,9 +10,9 @@ patch, and golden patch. The run fingerprint additionally covers the public
 description, solver redaction, visible-test command, and executable allowlist.
 An image is reusable only when its embedded label matches the build
 fingerprint, while a validation marker must also match the baseline commit,
-image ID, and complete ordered result matrix. This costs more hashing and
-metadata than reusing a task-name image, but it prevents the stale-success
-failure mode that is especially dangerous in benchmark infrastructure.
+image ID, and complete ordered result matrix. These layered identities preserve
+reusable build work while ensuring validation is reused only for the exact task
+contract.
 
 Remote source acquisition checks out the requested full commit SHA with a
 depth-one fetch, copies only the public tree, and creates a new synthetic

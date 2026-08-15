@@ -1,0 +1,138 @@
+{
+  "artifacts": [
+    {
+      "kind": "agent_transcript",
+      "path": "$STATE_DIR/commands/cmd_example_calculator_run/agent-transcript.json",
+      "sha256": "d8eb1fa83439fa2196fd6ba9c3d50ebbf8c38fc0ae8a8866271a7508049525da"
+    },
+    {
+      "kind": "solver_patch",
+      "path": "$STATE_DIR/commands/cmd_example_calculator_run/solver.patch",
+      "sha256": "aad0385f55b36adf7f05d74b1d80d3c51e5df22613dc176cd6f2c6d3abcbf7cb"
+    },
+    {
+      "kind": "test_stdout",
+      "path": "$STATE_DIR/commands/cmd_example_calculator_run/tests/grading-fail_to_pass-001.stdout.log",
+      "sha256": "4bcefcc9f6c645923b9993ccf73ad92e6b400ca25458ea14e095857fc2131342"
+    },
+    {
+      "kind": "report",
+      "path": "$STATE_DIR/commands/cmd_example_calculator_run/report.json",
+      "sha256": "0edc4f2916ddeef4b49872b76263f9212af6f19dcf3cf4672e9c82ddea001af3"
+    }
+  ],
+  "bundle_fingerprint": "6cf4d3085f765d4d73cbe6ec6957044e9411eddf46cee25522825c44d1b3d4e0",
+  "error_code": null,
+  "error_message": null,
+  "events": [
+    {
+      "message": "sanitized baseline ready",
+      "phase": "source",
+      "sequence": 1
+    },
+    {
+      "message": "enforcing exact baseline validation before solver access",
+      "phase": "validation",
+      "sequence": 2
+    },
+    {
+      "message": "creating public-only solver workspace",
+      "phase": "solver",
+      "sequence": 3
+    },
+    {
+      "message": "agent tool list_files completed",
+      "phase": "agent",
+      "sequence": 4
+    },
+    {
+      "message": "agent tool read_file completed",
+      "phase": "agent",
+      "sequence": 5
+    },
+    {
+      "message": "agent tool replace_text completed",
+      "phase": "agent",
+      "sequence": 6
+    },
+    {
+      "message": "agent tool run_visible_tests completed",
+      "phase": "agent",
+      "sequence": 7
+    },
+    {
+      "message": "agent tool finish completed",
+      "phase": "agent",
+      "sequence": 8
+    },
+    {
+      "data": {
+        "changed_paths": [
+          "calculator.py"
+        ],
+        "sha256": "aad0385f55b36adf7f05d74b1d80d3c51e5df22613dc176cd6f2c6d3abcbf7cb"
+      },
+      "message": "solver change set frozen as a complete Git patch",
+      "phase": "solver",
+      "sequence": 9
+    },
+    {
+      "message": "solver workspace destroyed before hidden tests are staged",
+      "phase": "boundary",
+      "sequence": 10
+    },
+    {
+      "message": "applying frozen patch and hidden tests to a fresh baseline",
+      "phase": "grading",
+      "sequence": 11
+    },
+    {
+      "data": {
+        "solved": true
+      },
+      "message": "solver evaluation completed",
+      "phase": "grading",
+      "sequence": 12
+    }
+  ],
+  "id": "cmd_example_calculator_run",
+  "kind": "run",
+  "logs": [
+    {
+      "content": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "kind": "test_stdout",
+      "path": "$STATE_DIR/commands/cmd_example_calculator_run/tests/grading-fail_to_pass-001.stdout.log",
+      "sha256": "4bcefcc9f6c645923b9993ccf73ad92e6b400ca25458ea14e095857fc2131342",
+      "status": "ok",
+      "truncated": false
+    }
+  ],
+  "status": "succeeded",
+  "summary": {
+    "grading_test_count": 3,
+    "solved": true,
+    "solver": "openai",
+    "solver_patch_sha256": "aad0385f55b36adf7f05d74b1d80d3c51e5df22613dc176cd6f2c6d3abcbf7cb"
+  },
+  "task_id": "calculator-addition",
+  "test_results": [
+    {
+      "bucket": "fail_to_pass",
+      "outcome": "pass",
+      "phase": "grading",
+      "selector": "tests/test_hidden.py::test_adds_positive_numbers"
+    },
+    {
+      "bucket": "fail_to_pass",
+      "outcome": "pass",
+      "phase": "grading",
+      "selector": "tests/test_hidden.py::test_adds_negative_numbers"
+    },
+    {
+      "bucket": "pass_to_pass",
+      "outcome": "pass",
+      "phase": "grading",
+      "selector": "tests/test_hidden.py::test_zero_plus_zero_is_stable"
+    }
+  ]
+}

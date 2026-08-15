@@ -86,6 +86,12 @@ failed command with:
 task show <command-id>
 ```
 
+Add `--with-logs` to inline verified, size-bounded stdout and stderr artifacts:
+
+```bash
+task show <command-id> --with-logs
+```
+
 By default, runtime state is written under `.task-runner/`:
 
 - `state.db` contains commands, lifecycle events, artifacts, and normalized
@@ -97,6 +103,15 @@ By default, runtime state is written under `.task-runner/`:
 - Real-agent runs also retain a bounded JSON tool transcript.
 
 The state directory and generated artifacts are ignored by Git.
+
+## Two-minute lifecycle trace
+
+To inspect a completed agent run without installing Docker, start with the
+[sanitized sample-output guide](docs/sample-output/README.md). It links a run
+report, the corresponding `task show --with-logs` record, and a short tool
+transcript showing the agent list files, read code and tests, edit, run visible
+tests, and finish. These are curated documentation samples; ordinary runtime
+artifacts remain ignored.
 
 ## CLI reference
 
@@ -164,12 +179,17 @@ out command is followed by forced removal of its entire named container.
 
 ```bash
 task fingerprint <bundle>
-task show <command-id> [--database .task-runner/state.db]
+task show <command-id> \
+  [--database .task-runner/state.db] \
+  [--with-logs]
 ```
 
 Fingerprints are layered: public build inputs determine the image/baseline key;
 test commands, selectors, and trusted patches determine validation identity;
 the task description and solver settings additionally determine run identity.
+`--with-logs` verifies each stdout/stderr artifact against its recorded SHA-256
+before including up to 64 KiB of text. Missing, changed, and truncated artifacts
+are identified explicitly.
 
 ## Bundle format
 

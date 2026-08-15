@@ -1,0 +1,119 @@
+{
+  "artifacts": [
+    {
+      "kind": "agent_transcript",
+      "path": "$STATE_DIR/commands/cmd_example_calculator_run/agent-transcript.json",
+      "sha256": "d8eb1fa83439fa2196fd6ba9c3d50ebbf8c38fc0ae8a8866271a7508049525da"
+    },
+    {
+      "kind": "solver_patch",
+      "path": "$STATE_DIR/commands/cmd_example_calculator_run/solver.patch",
+      "sha256": "aad0385f55b36adf7f05d74b1d80d3c51e5df22613dc176cd6f2c6d3abcbf7cb"
+    }
+  ],
+  "baseline": {
+    "commit": "c14b30045ec363ea06d3acd38c48b88bccb11943",
+    "image_id": "sha256:7f09720fcf3c25b3a2f96c27a4a59697d027f175741d31c873f54f50799efd4b",
+    "image_tag": "theta-task-calculator-addition:54fe3241dc3b0bc7"
+  },
+  "baseline_validation": {
+    "reused": true,
+    "test_results": [
+      {
+        "bucket": "fail_to_pass",
+        "exit_code": 1,
+        "outcome": "assertion_failure",
+        "phase": "baseline",
+        "selector": "tests/test_hidden.py::test_adds_positive_numbers"
+      },
+      {
+        "bucket": "fail_to_pass",
+        "exit_code": 1,
+        "outcome": "assertion_failure",
+        "phase": "baseline",
+        "selector": "tests/test_hidden.py::test_adds_negative_numbers"
+      },
+      {
+        "bucket": "pass_to_pass",
+        "exit_code": 0,
+        "outcome": "pass",
+        "phase": "baseline",
+        "selector": "tests/test_hidden.py::test_zero_plus_zero_is_stable"
+      },
+      {
+        "bucket": "fail_to_pass",
+        "exit_code": 0,
+        "outcome": "pass",
+        "phase": "golden",
+        "selector": "tests/test_hidden.py::test_adds_positive_numbers"
+      },
+      {
+        "bucket": "fail_to_pass",
+        "exit_code": 0,
+        "outcome": "pass",
+        "phase": "golden",
+        "selector": "tests/test_hidden.py::test_adds_negative_numbers"
+      },
+      {
+        "bucket": "pass_to_pass",
+        "exit_code": 0,
+        "outcome": "pass",
+        "phase": "golden",
+        "selector": "tests/test_hidden.py::test_zero_plus_zero_is_stable"
+      }
+    ],
+    "valid": true
+  },
+  "candidate_patch": {
+    "changed_paths": [
+      "calculator.py"
+    ],
+    "path": "$STATE_DIR/commands/cmd_example_calculator_run/solver.patch",
+    "sha256": "aad0385f55b36adf7f05d74b1d80d3c51e5df22613dc176cd6f2c6d3abcbf7cb",
+    "size_bytes": 322
+  },
+  "command": "run",
+  "command_id": "cmd_example_calculator_run",
+  "evaluation": {
+    "problems": [],
+    "solved": true,
+    "test_results": [
+      {
+        "bucket": "fail_to_pass",
+        "exit_code": 0,
+        "outcome": "pass",
+        "phase": "grading",
+        "selector": "tests/test_hidden.py::test_adds_positive_numbers"
+      },
+      {
+        "bucket": "fail_to_pass",
+        "exit_code": 0,
+        "outcome": "pass",
+        "phase": "grading",
+        "selector": "tests/test_hidden.py::test_adds_negative_numbers"
+      },
+      {
+        "bucket": "pass_to_pass",
+        "exit_code": 0,
+        "outcome": "pass",
+        "phase": "grading",
+        "selector": "tests/test_hidden.py::test_zero_plus_zero_is_stable"
+      }
+    ]
+  },
+  "fingerprints": {
+    "build": "54fe3241dc3b0bc77e19534fa08dbe6bbceffc74b8fdedc2d6e5796b5b817e51",
+    "run": "6cf4d3085f765d4d73cbe6ec6957044e9411eddf46cee25522825c44d1b3d4e0",
+    "validation": "1bfb7314fd255f4bb4cca22d7835a8d97bc72849b6a5a47c8db8e65b03a4290f"
+  },
+  "schema_version": 1,
+  "solver": {
+    "detail": "Corrected calculator.add and verified both visible tests.",
+    "duration_ms": 20191,
+    "kind": "openai",
+    "model": "gpt-5.6",
+    "steps": 6
+  },
+  "status": "succeeded",
+  "task_id": "calculator-addition"
+}
