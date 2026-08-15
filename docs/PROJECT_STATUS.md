@@ -90,8 +90,8 @@ must explicitly cover:
 - [x] Docker Desktop engine verified with `hello-world` on Linux/arm64.
 - [x] Minimal standard-library Python project skeleton created.
 - [x] Manual calculator task created and demonstrated in an isolated container.
-- [ ] Bundle configuration and fingerprinting implemented.
-- [ ] SQLite command lifecycle implemented.
+- [x] Strict versioned bundle configuration and layered fingerprints implemented.
+- [x] SQLite command, event, artifact, and test-result lifecycle implemented.
 - [ ] Docker-backed initialization implemented.
 - [ ] Strict baseline/golden validation implemented.
 - [ ] Solver and clean grading flow implemented.
@@ -113,12 +113,13 @@ must explicitly cover:
 
 ## Immediate next step
 
-1. Implement strict loading and validation of the versioned JSON bundle.
-2. Compute separate build and validation fingerprints from every relevant
-   input.
-3. Implement SQLite command, event, artifact, and test-result records.
-4. Add unit tests for malformed bundles, fingerprint invalidation, and command
-   finalization on errors.
+1. Implement Docker-backed `task init` using a sanitized, single-commit source
+   snapshot without hidden bundle material or upstream Git history.
+2. Build and label a content-addressed image from the public repository context.
+3. Record initialization events, image identity, logs, and a structured report
+   in SQLite and the ignored artifact directory.
+4. Prove cache reuse for identical inputs and invalidation when build inputs
+   change.
 
 ## Fresh-session resume checklist
 

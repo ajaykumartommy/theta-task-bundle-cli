@@ -1,0 +1,76 @@
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from task_runner.config import load_bundle
+from task_runner.errors import ConfigError
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE_BUNDLE = PROJECT_ROOT / "examples" / "calculator-task"
+
+
+class BundleConfigTest(unittest.TestCase):
+    def copy_bundle(self) -> Path:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        destination = Path(temporary.name) / "bundle"
+        shutil.copytree(EXAMPLE_BUNDLE, destination)
+        return destination
+
+    def rewrite(self, root: Path, mutate) -> None:
+        config_path = root / "task.json"
+        value = json.loads(config_path.read_text(encoding="utf-8"))
+        mutate(value)
+        config_path.write_text(json.dumps(value), encoding="utf-8")
+
+    def test_loads_complete_example(self) -> None:
+        bundle = load_bundle(EXAMPLE_BUNDLE)
+
+        self.assertEqual(bundle.task_id, "calculator-addition")
+        self.assertEqual(bundle.repository.kind, "local")
+        self.assertEqual(len(bundle.tests.fail_to_pass), 2)
+        self.assertEqual(len(bundle.tests.pass_to_pass), 1)
+
+    def test_rejects_path_escape(self) -> None:
+        root = self.copy_bundle()
+        self.rewrite(root, lambda value: value.update(description="../feedback.txt"))
+
+        with self.assertRaisesRegex(ConfigError, "escapes the bundle root"):
+            load_bundle(root)
+
+    def test_rejects_unknown_fields(self) -> None:
+        root = self.copy_bundle()
+        self.rewrite(root, lambda value: value.update(surprise=True))
+
+        with self.assertRaisesRegex(ConfigError, "unknown fields: surprise"):
+            load_bundle(root)
+
+    def test_requires_structured_report_placeholder(self) -> None:
+        root = self.copy_bundle()
+
+        def remove_report(value) -> None:
+            value["tests"]["command"] = [
+                item for item in value["tests"]["command"] if "{report}" not in item
+            ]
+
+        self.rewrite(root, remove_report)
+        with self.assertRaisesRegex(ConfigError, "must contain a \{report\} placeholder"):
+            load_bundle(root)
+
+    def test_rejects_selector_in_both_buckets(self) -> None:
+        root = self.copy_bundle()
+
+        def overlap(value) -> None:
+            value["tests"]["pass_to_pass"] = [value["tests"]["fail_to_pass"][0]]
+
+        self.rewrite(root, overlap)
+        with self.assertRaisesRegex(ConfigError, "cannot appear in both"):
+            load_bundle(root)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

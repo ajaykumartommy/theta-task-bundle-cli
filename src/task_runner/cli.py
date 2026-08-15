@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import json
+import sys
+from pathlib import Path
 from typing import Optional, Sequence
 
 from task_runner import __version__
+from task_runner.config import load_bundle
+from task_runner.database import Database
+from task_runner.errors import RecordNotFoundError, TaskRunnerError
+from task_runner.fingerprint import compute_fingerprints
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -18,12 +25,58 @@ def build_parser() -> argparse.ArgumentParser:
         action="version",
         version=f"%(prog)s {__version__}",
     )
+    subparsers = parser.add_subparsers(dest="command")
+
+    fingerprint_parser = subparsers.add_parser(
+        "fingerprint",
+        help="print content fingerprints for a task bundle",
+    )
+    fingerprint_parser.add_argument("bundle", type=Path)
+
+    show_parser = subparsers.add_parser(
+        "show",
+        help="show a recorded command and its structured logs",
+    )
+    show_parser.add_argument("command_id")
+    show_parser.add_argument(
+        "--database",
+        type=Path,
+        default=Path(".task-runner/state.db"),
+    )
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
-    parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "fingerprint":
+            bundle = load_bundle(args.bundle)
+            fingerprints = compute_fingerprints(bundle)
+            print(
+                json.dumps(
+                    {
+                        "task_id": bundle.task_id,
+                        "build": fingerprints.build,
+                        "validation": fingerprints.validation,
+                        "run": fingerprints.run,
+                    },
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+            return 0
+        if args.command == "show":
+            if not args.database.is_file():
+                raise RecordNotFoundError(f"database does not exist: {args.database}")
+            record = Database(args.database).get_command(args.command_id)
+            if record is None:
+                raise RecordNotFoundError(f"command does not exist: {args.command_id}")
+            print(json.dumps(record, indent=2, sort_keys=True))
+            return 0
+    except TaskRunnerError as exc:
+        print(f"error[{exc.code}]: {exc}", file=sys.stderr)
+        return 2
+
     parser.print_help()
     return 0
-
