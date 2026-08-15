@@ -31,3 +31,7 @@ class StateLayout:
     def command_artifacts(self, command_id: str) -> Path:
         return self.root / "commands" / command_id
 
+    def validation_marker(self, task_id: str, validation_fingerprint: str) -> Path:
+        return self.root / "tasks" / task_id / "validations" / (
+            validation_fingerprint + ".json"
+        )

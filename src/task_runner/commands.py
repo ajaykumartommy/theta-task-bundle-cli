@@ -8,9 +8,11 @@ from typing import Any, Dict
 
 from task_runner.config import load_bundle
 from task_runner.database import Database
+from task_runner.errors import ValidationError
 from task_runner.fingerprint import compute_fingerprints, sha256_file
 from task_runner.initialize import initialize_task
 from task_runner.state import StateLayout
+from task_runner.validate import validate_task
 
 
 def _write_text_artifact(path: Path, content: str) -> str:
@@ -106,6 +108,101 @@ def init_bundle(bundle_path: Path, state_path: Path) -> Dict[str, Any]:
                 "baseline_commit": initialized.baseline.commit,
                 "baseline_reused": initialized.baseline.reused,
                 "image_reused": initialized.image_reused,
+            }
+        )
+        return report
+
+
+def validate_bundle(
+    bundle_path: Path,
+    state_path: Path,
+    *,
+    reuse: bool = True,
+) -> Dict[str, Any]:
+    bundle = load_bundle(bundle_path)
+    fingerprints = compute_fingerprints(bundle)
+    state = StateLayout.from_path(state_path)
+    database = Database(state.database)
+
+    with database.command(
+        task_id=bundle.task_id,
+        kind="validate",
+        bundle_fingerprint=fingerprints.validation,
+    ) as command:
+        artifact_dir = state.command_artifacts(command.id)
+
+        def event(phase, message, data):
+            command.event(phase=phase, message=message, data=data)
+
+        initialized = initialize_task(bundle, fingerprints, state, event)
+        command.event(
+            phase="validation",
+            message="checking baseline and golden test contracts",
+            data={"reuse_allowed": reuse},
+        )
+        validation = validate_task(
+            bundle=bundle,
+            fingerprints=fingerprints,
+            initialized=initialized,
+            state=state,
+            artifact_directory=artifact_dir,
+            reuse=reuse,
+        )
+
+        for result in validation.results:
+            command.test_result(result)
+        artifact_values = []
+        for artifact in validation.artifacts:
+            digest = sha256_file(artifact.path)
+            command.artifact(
+                kind=artifact.kind,
+                path=str(artifact.path),
+                sha256=digest,
+            )
+            artifact_values.append(
+                {"kind": artifact.kind, "path": str(artifact.path), "sha256": digest}
+            )
+
+        report = {
+            "schema_version": 1,
+            "command_id": command.id,
+            "command": "validate",
+            "task_id": bundle.task_id,
+            "status": "succeeded" if validation.valid else "failed",
+            "reused": validation.reused,
+            "fingerprints": {
+                "build": fingerprints.build,
+                "validation": fingerprints.validation,
+                "run": fingerprints.run,
+            },
+            "baseline": {
+                "commit": initialized.baseline.commit,
+                "image_tag": initialized.image_tag,
+                "image_id": initialized.image_id,
+            },
+            "test_results": [result.to_dict() for result in validation.results],
+            "problems": list(validation.problems),
+            "artifacts": artifact_values,
+        }
+        report_path = artifact_dir / "report.json"
+        report_sha = _write_json_artifact(report_path, report)
+        command.artifact(kind="report", path=str(report_path), sha256=report_sha)
+
+        if not validation.valid:
+            message = "; ".join(validation.problems)
+            command.fail(code=ValidationError.code, message=message)
+            raise ValidationError(message)
+
+        command.event(
+            phase="validation",
+            message="bundle test contract is valid",
+            data={"reused": validation.reused, "selectors": len(validation.results)},
+        )
+        command.succeed(
+            {
+                "validation_fingerprint": fingerprints.validation,
+                "validation_reused": validation.reused,
+                "test_result_count": len(validation.results),
             }
         )
         return report

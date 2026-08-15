@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from task_runner import __version__
-from task_runner.commands import init_bundle
+from task_runner.commands import init_bundle, validate_bundle
 from task_runner.config import load_bundle
 from task_runner.database import Database
 from task_runner.errors import RecordNotFoundError, TaskRunnerError
@@ -39,6 +39,22 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path(".task-runner"),
     )
 
+    validate_parser = subparsers.add_parser(
+        "validate",
+        help="prove baseline and golden-solution test behavior",
+    )
+    validate_parser.add_argument("bundle", type=Path)
+    validate_parser.add_argument(
+        "--state-dir",
+        type=Path,
+        default=Path(".task-runner"),
+    )
+    validate_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="rerun validation instead of reusing an exact marker",
+    )
+
     fingerprint_parser = subparsers.add_parser(
         "fingerprint",
         help="print content fingerprints for a task bundle",
@@ -66,6 +82,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(
                 json.dumps(
                     init_bundle(args.bundle, args.state_dir),
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+            return 0
+        if args.command == "validate":
+            print(
+                json.dumps(
+                    validate_bundle(
+                        args.bundle,
+                        args.state_dir,
+                        reuse=not args.force,
+                    ),
                     indent=2,
                     sort_keys=True,
                 )

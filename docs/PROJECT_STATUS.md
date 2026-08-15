@@ -94,7 +94,7 @@ must explicitly cover:
 - [x] SQLite command, event, artifact, and test-result lifecycle implemented.
 - [x] Docker-backed initialization implemented and exercised twice against the
       calculator bundle.
-- [ ] Strict baseline/golden validation implemented.
+- [x] Strict baseline/golden validation implemented and run end to end.
 - [ ] Solver and clean grading flow implemented.
 - [ ] Real LLM tool loop implemented.
 - [ ] Adversarial tests implemented.
@@ -115,19 +115,30 @@ must explicitly cover:
   no hidden or golden bundle files.
 - The built image carries the full build fingerprint as a label; an identical
   second initialization reused both baseline and image in 0.2 seconds.
-- Fifteen unit tests currently pass, including process-group timeout killing,
-  shell-free argument handling, and sanitized baseline reuse.
+- The init test layer covers process-group timeout killing, shell-free argument
+  handling, and sanitized baseline reuse.
+- Forced validation ran all six calculator checks in separate constrained,
+  network-disabled containers and produced the exact expected matrix: two
+  baseline assertion failures, one baseline pass, and three golden passes.
+- JUnit classification distinguishes pass, assertion failure, skip, missing
+  selector, collection error, setup error, timeout, and infrastructure error.
+- All named containers are force-removed; no validation containers remained
+  after the live run. The exact validation marker was then reused successfully.
+- Twenty-eight unit tests pass. Cached validation additionally requires the
+  complete ordered selector matrix, baseline commit, image ID, build
+  fingerprint, and validation fingerprint.
 
 ## Immediate next step
 
-1. Implement Docker-backed `task validate` on fresh disposable worktrees.
-2. Inject hidden tests only in the trusted validator, classify every selector
-   from JUnit rather than treating every nonzero exit as an expected failure.
-3. Prove the baseline has genuine assertion failures for every fail-to-pass
-   selector and passes every pass-to-pass selector.
-4. Apply the golden patch in another fresh worktree and require every selected
-   test to pass before writing a validation marker tied to the full validation
-   fingerprint.
+1. Implement solver execution against a fresh public-only workspace; the solver
+   must not receive the bundle root, hidden tests, golden patch, or upstream Git
+   history.
+2. Freeze the solver's complete change set as a binary-capable Git patch,
+   including additions, deletions, and renames.
+3. Create a separate fresh grading workspace, apply the frozen solver patch and
+   hidden tests with strict preflight checks, then grade every selector.
+4. Make `task run` always establish exact validation before solver execution and
+   emit a structured evaluation report plus full SQLite audit trail.
 
 ## Fresh-session resume checklist
 

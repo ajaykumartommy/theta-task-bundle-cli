@@ -30,3 +30,14 @@ class InitializationError(TaskRunnerError):
 
     code = "initialization_failed"
 
+
+class ValidationError(TaskRunnerError):
+    """Raised when a bundle does not satisfy its declared test contract."""
+
+    code = "validation_failed"
+
+
+class ContainerCleanupError(TaskRunnerError):
+    """Raised when a disposable container cannot be stopped and removed."""
+
+    code = "container_cleanup_failed"
