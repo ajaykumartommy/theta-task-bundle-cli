@@ -13,6 +13,7 @@ from task_runner.errors import SolverError, ValidationError
 from task_runner.fingerprint import compute_fingerprints, sha256_file
 from task_runner.initialize import initialize_task
 from task_runner.grading import grade_frozen_patch
+from task_runner.openai_agent import solve_with_openai
 from task_runner.solver import (
     capture_frozen_patch,
     prepare_solver_workspace,
@@ -219,15 +220,21 @@ def run_bundle(
     bundle_path: Path,
     state_path: Path,
     *,
+    solver_kind: str,
     solver_patch: Optional[Path],
+    openai_model: str,
+    agent_max_steps: int,
+    agent_timeout_seconds: int,
     reuse_validation: bool = True,
 ) -> Dict[str, Any]:
     bundle = load_bundle(bundle_path)
     fingerprints = compute_fingerprints(bundle)
     state = StateLayout.from_path(state_path)
     database = Database(state.database)
-    if solver_patch is None:
+    if solver_kind == "patch" and solver_patch is None:
         raise SolverError("--solver-patch is required for the patch solver")
+    if solver_kind not in ("patch", "openai"):
+        raise SolverError(f"unsupported solver: {solver_kind}")
 
     with database.command(
         task_id=bundle.task_id,
@@ -273,8 +280,9 @@ def run_bundle(
         command.event(
             phase="solver",
             message="creating public-only solver workspace",
-            data={"solver": "patch"},
+            data={"solver": solver_kind},
         )
+        transcript_path = artifact_dir / "agent-transcript.json"
         with tempfile.TemporaryDirectory(
             prefix="solver-",
             dir=str(state.temporary),
@@ -283,7 +291,25 @@ def run_bundle(
                 initialized.baseline,
                 Path(temporary),
             )
-            solver_result = solve_with_patch(solver_workspace, solver_patch)
+            if solver_kind == "patch":
+                assert solver_patch is not None
+                solver_result = solve_with_patch(solver_workspace, solver_patch)
+            else:
+                try:
+                    solver_result = solve_with_openai(
+                        bundle=bundle,
+                        initialized=initialized,
+                        solver=solver_workspace,
+                        model=openai_model,
+                        max_steps=agent_max_steps,
+                        timeout_seconds=agent_timeout_seconds,
+                        scratch_directory=artifact_dir / "agent-commands",
+                        transcript_path=transcript_path,
+                        event=event,
+                    )
+                finally:
+                    if transcript_path.is_file():
+                        record_artifact("agent_transcript", transcript_path)
             frozen_patch = capture_frozen_patch(
                 solver_workspace,
                 artifact_dir / "solver.patch",
@@ -344,6 +370,7 @@ def run_bundle(
             },
             "solver": {
                 "kind": solver_result.kind,
+                "model": openai_model if solver_result.kind == "openai" else None,
                 "steps": solver_result.steps,
                 "duration_ms": solver_result.duration_ms,
                 "detail": solver_result.detail,

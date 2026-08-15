@@ -123,7 +123,7 @@ def compute_fingerprints(bundle: BundleConfig) -> Fingerprints:
         "validation": validation,
         "description_sha256": sha256_file(bundle.description),
         "visible_test_command": list(bundle.solver.visible_test_command),
+        "allowed_commands": list(bundle.solver.allowed_commands),
     }
     run = _canonical_digest(run_payload)
     return Fingerprints(build=build, validation=validation, run=run)
-

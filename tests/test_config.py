@@ -33,6 +33,7 @@ class BundleConfigTest(unittest.TestCase):
         self.assertEqual(bundle.repository.kind, "local")
         self.assertEqual(len(bundle.tests.fail_to_pass), 2)
         self.assertEqual(len(bundle.tests.pass_to_pass), 1)
+        self.assertEqual(bundle.solver.allowed_commands, ("python",))
 
     def test_rejects_path_escape(self) -> None:
         root = self.copy_bundle()
@@ -70,7 +71,13 @@ class BundleConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, "cannot appear in both"):
             load_bundle(root)
 
+    def test_visible_test_executable_must_be_allowlisted(self) -> None:
+        root = self.copy_bundle()
+        self.rewrite(root, lambda value: value["solver"].update(allowed_commands=["npm"]))
+
+        with self.assertRaisesRegex(ConfigError, "must appear"):
+            load_bundle(root)
+
 
 if __name__ == "__main__":
     unittest.main()
-

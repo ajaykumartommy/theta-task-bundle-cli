@@ -46,6 +46,7 @@ class PatchConfig:
 @dataclass(frozen=True)
 class SolverConfig:
     visible_test_command: Tuple[str, ...]
+    allowed_commands: Tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -236,8 +237,27 @@ def load_bundle(bundle_path: Path) -> BundleConfig:
     _strict_keys(
         solver_raw,
         context="solver",
-        required=("visible_test_command",),
+        required=("visible_test_command", "allowed_commands"),
     )
+    allowed_commands = _selectors(
+        solver_raw["allowed_commands"],
+        "solver.allowed_commands",
+    )
+    if not allowed_commands:
+        raise ConfigError("solver.allowed_commands must contain at least one command")
+    for command_name in allowed_commands:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,127}", command_name):
+            raise ConfigError(
+                "solver.allowed_commands entries must be executable names without paths"
+            )
+    visible_test_command = _command(
+        solver_raw["visible_test_command"],
+        "solver.visible_test_command",
+    )
+    if visible_test_command[0] not in allowed_commands:
+        raise ConfigError(
+            "solver.visible_test_command executable must appear in solver.allowed_commands"
+        )
 
     return BundleConfig(
         root=root,
@@ -269,10 +289,7 @@ def load_bundle(bundle_path: Path) -> BundleConfig:
             golden=_bundle_path(root, patches_raw["golden"], "patches.golden"),
         ),
         solver=SolverConfig(
-            visible_test_command=_command(
-                solver_raw["visible_test_command"],
-                "solver.visible_test_command",
-            )
+            visible_test_command=visible_test_command,
+            allowed_commands=allowed_commands,
         ),
     )
-

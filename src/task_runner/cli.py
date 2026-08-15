@@ -61,10 +61,32 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run_parser.add_argument("bundle", type=Path)
     run_parser.add_argument(
+        "--solver",
+        choices=("patch", "openai"),
+        default="patch",
+        help="solver backend (default: patch)",
+    )
+    run_parser.add_argument(
         "--solver-patch",
         type=Path,
-        required=True,
-        help="candidate patch used by the deterministic patch solver",
+        help="candidate patch required by --solver patch",
+    )
+    run_parser.add_argument(
+        "--model",
+        default="gpt-5.6",
+        help="OpenAI model used by --solver openai (default: gpt-5.6)",
+    )
+    run_parser.add_argument(
+        "--agent-max-steps",
+        type=int,
+        default=30,
+        help="maximum model tool calls (default: 30)",
+    )
+    run_parser.add_argument(
+        "--agent-timeout-seconds",
+        type=int,
+        default=900,
+        help="whole-agent wall-clock limit (default: 900)",
     )
     run_parser.add_argument(
         "--state-dir",
@@ -128,7 +150,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     run_bundle(
                         args.bundle,
                         args.state_dir,
+                        solver_kind=args.solver,
                         solver_patch=args.solver_patch,
+                        openai_model=args.model,
+                        agent_max_steps=args.agent_max_steps,
+                        agent_timeout_seconds=args.agent_timeout_seconds,
                         reuse_validation=not args.force_validation,
                     ),
                     indent=2,

@@ -34,13 +34,17 @@
     "golden": "golden/solution.patch"
   },
   "solver": {
+    "allowed_commands": [
+      "python"
+    ],
     "visible_test_command": [
       "python",
       "-m",
       "pytest",
       "-q",
+      "-p",
+      "no:cacheprovider",
       "tests/test_visible.py"
     ]
   }
 }
-

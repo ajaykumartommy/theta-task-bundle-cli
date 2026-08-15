@@ -97,7 +97,8 @@ must explicitly cover:
 - [x] Strict baseline/golden validation implemented and run end to end.
 - [x] Deterministic solver, complete patch capture, and clean grading flow
       implemented and exercised end to end.
-- [ ] Real LLM tool loop implemented.
+- [x] Real OpenAI Responses API tool loop implemented; live provider execution
+      awaits an `OPENAI_API_KEY` in the environment.
 - [ ] Adversarial tests implemented.
 - [ ] SWE-bench Pro example recorded.
 - [ ] README, design notes, final audit, reviewer invitations, and submission
@@ -138,17 +139,28 @@ must explicitly cover:
 - A malformed candidate patch was rejected before grading, and the successful
   run left no temporary workspaces or named containers behind. `task show`
   reconstructs its full event, artifact, and test-result record from SQLite.
+- The OpenAI solver uses a stateless Responses API tool loop with strict JSON
+  schemas and preserves reasoning/function items across turns. It must inspect,
+  edit, and run visible tests before `finish` is accepted.
+- Model paths are normalized and confined (including symlink resolution), file
+  edits require prior reads, command executables are bundle-allowlisted, and
+  argv is passed without a host shell. Agent commands run with no network,
+  bounded resources, and whole-loop/step budgets.
+- Thirty-five unit tests pass. The real-solver startup path gives a stable,
+  recorded `solver_failed` error when `OPENAI_API_KEY` is absent, while the
+  deterministic end-to-end regression still reports `solved: true`.
 
 ## Immediate next step
 
-1. Add a real provider-backed iterative LLM solver with bounded inspect, read,
-   edit, and visible-test tools; every model-selected path must be normalized
-   and confined without a shell.
-2. Enforce step, output, and wall-clock budgets across the whole agent loop and
-   record every action/result for debugging.
-3. Run the calculator with the real solver so it inspects the repository, edits
-   code, executes visible tests, and can improve its answer across steps.
-4. Keep the deterministic patch solver for offline demos and repeatable tests.
+1. Run the calculator with `--solver openai` after an API key is safely provided,
+   then inspect its transcript to prove repository inspection, editing, visible
+   tests, and iterative recovery when applicable.
+2. Add full adversarial bundle/runner tests for missing, skipped, collection,
+   setup, timeout, stale-cache, patch-rejection, and secret-isolation cases.
+3. Select and run one manageable SWE-bench Pro example through `init`,
+   `validate`, `run`, and `show`.
+4. Write the README/design notes, commit a portable evaluation artifact, run the
+   final security/reproducibility audit, push, invite reviewers, and submit.
 
 ## Fresh-session resume checklist
 
