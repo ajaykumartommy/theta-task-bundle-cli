@@ -53,7 +53,7 @@ class BundleConfigTest(unittest.TestCase):
 
     def test_rejects_path_escape(self) -> None:
         root = self.copy_bundle()
-        self.rewrite(root, lambda value: value.update(description="../feedback.txt"))
+        self.rewrite(root, lambda value: value.update(description="../outside.txt"))
 
         with self.assertRaisesRegex(ConfigError, "escapes the bundle root"):
             load_bundle(root)

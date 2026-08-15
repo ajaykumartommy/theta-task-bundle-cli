@@ -9,7 +9,6 @@ description = "A reproducible, isolated task-bundle runner for coding agents."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-authors = [{ name = "Ajay kumar" }]
 
 [project.scripts]
 task = "task_runner.cli:main"
@@ -19,4 +18,3 @@ package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
