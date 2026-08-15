@@ -53,11 +53,16 @@ From the repository root:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install --upgrade pip setuptools
-python3 -m pip install --editable .
+python -m pip install --upgrade pip setuptools
+python -m pip install .
 docker info
+task --version
 task --help
 ```
+
+For development, install with `python -m pip install --editable .` instead so
+source edits are reflected without reinstalling. Both installation modes expose
+the same `task` command.
 
 For development without installing the package, prefix commands with
 `PYTHONPATH=src python3 -m task_runner` instead of `task`.

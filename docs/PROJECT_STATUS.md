@@ -243,6 +243,11 @@ must explicitly cover:
   final documentation commit `7ba0b97` provides the submission README, design
   notes, environment example, and updated walkthrough. GitHub was rechecked as
   private, and local `HEAD` matched `origin/main` after the release push.
+- The README installation path now presents a normal `pip install .` as the
+  reviewer-facing default and documents editable installation separately for
+  contributors; both expose the same `task` entry point. A fresh disposable
+  Python 3.9 environment completed the normal install, built the wheel, exposed
+  `task 0.1.0` and all five commands, and passed `pip check`.
 
 ## Audit findings and deliberate limits
 
