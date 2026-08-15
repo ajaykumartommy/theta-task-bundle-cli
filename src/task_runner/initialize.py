@@ -269,4 +269,3 @@ def initialize_task(
         },
     )
     return initialized
-

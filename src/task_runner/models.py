@@ -38,4 +38,3 @@ class TestResult:
         value = asdict(self)
         value["outcome"] = self.outcome.value
         return value
-

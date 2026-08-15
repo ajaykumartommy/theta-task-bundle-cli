@@ -6,4 +6,3 @@ integers, but the current implementation produces incorrect results.
 Correct the implementation without changing the public function name or
 signature. Preserve ordinary Python integer behavior for positive, negative,
 and zero values.
-
