@@ -103,6 +103,8 @@ must explicitly cover:
       implemented and exercised end to end.
 - [x] Real OpenAI Responses API tool loop implemented and exercised live on the
       calculator task.
+- [x] Real OpenAI solver exercised successfully on the privacy-hardened
+      SWE-bench Pro task.
 - [x] Adversarial and opt-in Docker lifecycle tests implemented.
 - [x] SWE-bench Pro OpenLibrary example recorded and run end to end.
 - [ ] README, design notes, final audit, reviewer invitations, and submission
@@ -205,6 +207,22 @@ must explicitly cover:
   was retrieved successfully through `task show`.
 - Missing host executables now surface as stable `process_failed` domain errors
   instead of raw Python exceptions.
+- Live SWE command `cmd_b9a96fc9b05d4a7c8d8d59a8cdaa6635` completed with
+  the OpenAI solver in 70.9 seconds and nine tool actions. The requested
+  `gpt-5.6` model was reported by the API as `gpt-5.6-sol`. The agent read and
+  searched public code, made two source edits, passed the non-selected visible
+  test, compiled its edited module, and finished without seeing selected test
+  paths, hidden/golden material, task metadata, `/app`, Git history, or
+  credential material.
+- The live agent independently implemented `get_statement_values`; a fresh
+  grader passed the one F2P and all eight P2P selectors with `solved: true`.
+  Its complete patch hash is `sha256:5e8e620f...`. Because the model explicitly
+  ran `py_compile`, the frozen patch also contains the generated ignored `.pyc`
+  file. Preserving that binary side effect is intentional and demonstrates the
+  lossless patch invariant rather than silently cleaning model output.
+- The live command report, transcript, and patch hashes match their SQLite
+  artifact records. No solver/grader container or temporary workspace remains,
+  and the repository worktree remained untouched by the isolated run.
 
 ## Audit findings and deliberate limits
 
@@ -213,9 +231,9 @@ must explicitly cover:
   invariants.
 - Submission documentation is still incomplete: the README and three-plus
   design paragraphs must be written before review.
-- The bundled deterministic SWE-bench Pro evaluation satisfies the assignment's
-  explicit “even a stub” allowance. A real OpenAI SWE run is still planned as
-  stronger evidence, not as a minimum-requirement blocker.
+- The portable evaluation artifact records both the deterministic official
+  patch run and the successful real OpenAI solver run. Generated transcripts,
+  patches, and SQLite state remain ignored local artifacts by design.
 - Version 1 intentionally supports pytest/JUnit semantics only. Container build
   and command execution are language-neutral; another framework needs a result
   adapter and schema entry rather than changes to the isolation lifecycle.
@@ -232,9 +250,7 @@ must explicitly cover:
 
 1. Write the README and design notes, including bundle authoring, trust
    boundaries, failure semantics, and exact demo commands.
-2. Run the real OpenAI solver on the privacy-hardened SWE-bench Pro task and
-   audit its transcript and frozen patch.
-3. Run the final release checks, push, invite reviewers, and submit.
+2. Run the final release checks, push, invite reviewers, and submit.
 
 ## Fresh-session resume checklist
 
