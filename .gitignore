@@ -25,6 +25,7 @@ artifacts/
 
 # Editors and operating systems
 .DS_Store
+*.crdownload
 .idea/
 .vscode/
 .feedback.txt
