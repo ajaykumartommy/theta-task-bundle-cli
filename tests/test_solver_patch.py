@@ -1,0 +1,70 @@
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from task_runner.initialize import Baseline
+from task_runner.solver import capture_frozen_patch, prepare_solver_workspace
+from task_runner.workspace import apply_patch, clone_baseline
+
+
+def git(repository: Path, *arguments: str) -> str:
+    completed = subprocess.run(
+        ("git", "-C", str(repository), *arguments),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return completed.stdout.strip()
+
+
+class SolverPatchTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.baseline_path = self.root / "baseline"
+        self.baseline_path.mkdir()
+        (self.baseline_path / ".gitignore").write_text("*.ignored\n", encoding="utf-8")
+        (self.baseline_path / "modify.txt").write_text("before\n", encoding="utf-8")
+        (self.baseline_path / "delete.txt").write_text("delete me\n", encoding="utf-8")
+        (self.baseline_path / "rename.txt").write_text("rename me\n", encoding="utf-8")
+        git(self.baseline_path, "init", "--initial-branch=baseline")
+        git(self.baseline_path, "config", "user.name", "Test User")
+        git(self.baseline_path, "config", "user.email", "test@example.com")
+        git(self.baseline_path, "add", ".")
+        git(self.baseline_path, "commit", "-m", "baseline")
+        self.baseline = Baseline(
+            path=self.baseline_path,
+            commit=git(self.baseline_path, "rev-parse", "HEAD"),
+            reused=False,
+        )
+
+    def test_captures_added_deleted_renamed_ignored_and_binary_files(self) -> None:
+        solver_root = self.root / "solver"
+        solver_root.mkdir()
+        solver = prepare_solver_workspace(self.baseline, solver_root)
+
+        (solver.path / "modify.txt").write_text("after\n", encoding="utf-8")
+        (solver.path / "delete.txt").unlink()
+        os.rename(solver.path / "rename.txt", solver.path / "renamed.txt")
+        (solver.path / "new.ignored").write_text("must survive\n", encoding="utf-8")
+        (solver.path / "binary.bin").write_bytes(b"\x00\x01\xff\x10")
+
+        frozen = capture_frozen_patch(solver, self.root / "solver.patch")
+        grading = self.root / "grading"
+        clone_baseline(self.baseline.path, grading)
+        apply_patch(grading, frozen.path, "test solver")
+
+        self.assertEqual((grading / "modify.txt").read_text(), "after\n")
+        self.assertFalse((grading / "delete.txt").exists())
+        self.assertFalse((grading / "rename.txt").exists())
+        self.assertEqual((grading / "renamed.txt").read_text(), "rename me\n")
+        self.assertEqual((grading / "new.ignored").read_text(), "must survive\n")
+        self.assertEqual((grading / "binary.bin").read_bytes(), b"\x00\x01\xff\x10")
+        self.assertNotIn(".git", frozen.changed_paths)
+
+
+if __name__ == "__main__":
+    unittest.main()

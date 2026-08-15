@@ -31,6 +31,7 @@ def run_in_container(
     report_directory: Path,
     argv: Sequence[str],
     timeout_seconds: int,
+    workspace_readonly: bool = True,
 ) -> ContainerResult:
     """Run one command and remove its named container even after a timeout."""
 
@@ -60,7 +61,7 @@ def run_in_container(
         "--tmpfs",
         "/tmp:rw,nosuid,nodev,size=128m",
         "--mount",
-        _mount(workspace, workdir, readonly=True),
+        _mount(workspace, workdir, readonly=workspace_readonly),
         "--mount",
         _mount(report_directory, "/theta-results"),
         "--workdir",

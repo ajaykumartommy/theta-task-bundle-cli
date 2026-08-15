@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from task_runner.config import load_bundle
 from task_runner.database import Database
-from task_runner.errors import ValidationError
+from task_runner.errors import SolverError, ValidationError
 from task_runner.fingerprint import compute_fingerprints, sha256_file
 from task_runner.initialize import initialize_task
+from task_runner.grading import grade_frozen_patch
+from task_runner.solver import (
+    capture_frozen_patch,
+    prepare_solver_workspace,
+    solve_with_patch,
+)
 from task_runner.state import StateLayout
 from task_runner.validate import validate_task
 
@@ -203,6 +210,171 @@ def validate_bundle(
                 "validation_fingerprint": fingerprints.validation,
                 "validation_reused": validation.reused,
                 "test_result_count": len(validation.results),
+            }
+        )
+        return report
+
+
+def run_bundle(
+    bundle_path: Path,
+    state_path: Path,
+    *,
+    solver_patch: Optional[Path],
+    reuse_validation: bool = True,
+) -> Dict[str, Any]:
+    bundle = load_bundle(bundle_path)
+    fingerprints = compute_fingerprints(bundle)
+    state = StateLayout.from_path(state_path)
+    database = Database(state.database)
+    if solver_patch is None:
+        raise SolverError("--solver-patch is required for the patch solver")
+
+    with database.command(
+        task_id=bundle.task_id,
+        kind="run",
+        bundle_fingerprint=fingerprints.run,
+    ) as command:
+        artifact_dir = state.command_artifacts(command.id)
+        artifact_values = []
+
+        def event(phase, message, data):
+            command.event(phase=phase, message=message, data=data)
+
+        def record_artifact(kind: str, path: Path) -> None:
+            digest = sha256_file(path)
+            command.artifact(kind=kind, path=str(path), sha256=digest)
+            artifact_values.append(
+                {"kind": kind, "path": str(path), "sha256": digest}
+            )
+
+        initialized = initialize_task(bundle, fingerprints, state, event)
+        command.event(
+            phase="validation",
+            message="enforcing exact baseline validation before solver access",
+            data={"reuse_allowed": reuse_validation},
+        )
+        validation = validate_task(
+            bundle=bundle,
+            fingerprints=fingerprints,
+            initialized=initialized,
+            state=state,
+            artifact_directory=artifact_dir,
+            reuse=reuse_validation,
+        )
+        for result in validation.results:
+            command.test_result(result)
+        for artifact in validation.artifacts:
+            record_artifact(artifact.kind, artifact.path)
+        if not validation.valid:
+            message = "; ".join(validation.problems)
+            raise ValidationError(message)
+
+        state.temporary.mkdir(parents=True, exist_ok=True)
+        command.event(
+            phase="solver",
+            message="creating public-only solver workspace",
+            data={"solver": "patch"},
+        )
+        with tempfile.TemporaryDirectory(
+            prefix="solver-",
+            dir=str(state.temporary),
+        ) as temporary:
+            solver_workspace = prepare_solver_workspace(
+                initialized.baseline,
+                Path(temporary),
+            )
+            solver_result = solve_with_patch(solver_workspace, solver_patch)
+            frozen_patch = capture_frozen_patch(
+                solver_workspace,
+                artifact_dir / "solver.patch",
+            )
+            command.event(
+                phase="solver",
+                message="solver change set frozen as a complete Git patch",
+                data={
+                    "sha256": frozen_patch.sha256,
+                    "size_bytes": frozen_patch.size_bytes,
+                    "changed_paths": list(frozen_patch.changed_paths),
+                },
+            )
+        command.event(
+            phase="boundary",
+            message="solver workspace destroyed before hidden tests are staged",
+        )
+        record_artifact("solver_patch", frozen_patch.path)
+
+        command.event(
+            phase="grading",
+            message="applying frozen patch and hidden tests to a fresh baseline",
+        )
+        grade = grade_frozen_patch(
+            bundle=bundle,
+            initialized=initialized,
+            frozen_patch=frozen_patch,
+            state=state,
+            artifact_directory=artifact_dir,
+        )
+        for result in grade.results:
+            command.test_result(result)
+        for artifact in grade.artifacts:
+            record_artifact(artifact.kind, artifact.path)
+
+        report = {
+            "schema_version": 1,
+            "command_id": command.id,
+            "command": "run",
+            "task_id": bundle.task_id,
+            "status": "succeeded",
+            "fingerprints": {
+                "build": fingerprints.build,
+                "validation": fingerprints.validation,
+                "run": fingerprints.run,
+            },
+            "baseline": {
+                "commit": initialized.baseline.commit,
+                "image_tag": initialized.image_tag,
+                "image_id": initialized.image_id,
+            },
+            "baseline_validation": {
+                "valid": True,
+                "reused": validation.reused,
+                "test_results": [
+                    result.to_dict() for result in validation.results
+                ],
+            },
+            "solver": {
+                "kind": solver_result.kind,
+                "steps": solver_result.steps,
+                "duration_ms": solver_result.duration_ms,
+                "detail": solver_result.detail,
+            },
+            "candidate_patch": {
+                "path": str(frozen_patch.path),
+                "sha256": frozen_patch.sha256,
+                "size_bytes": frozen_patch.size_bytes,
+                "changed_paths": list(frozen_patch.changed_paths),
+            },
+            "evaluation": {
+                "solved": grade.solved,
+                "test_results": [result.to_dict() for result in grade.results],
+                "problems": list(grade.problems),
+            },
+            "artifacts": artifact_values,
+        }
+        report_path = artifact_dir / "report.json"
+        report_sha = _write_json_artifact(report_path, report)
+        command.artifact(kind="report", path=str(report_path), sha256=report_sha)
+        command.event(
+            phase="grading",
+            message="solver evaluation completed",
+            data={"solved": grade.solved},
+        )
+        command.succeed(
+            {
+                "solved": grade.solved,
+                "solver": solver_result.kind,
+                "solver_patch_sha256": frozen_patch.sha256,
+                "grading_test_count": len(grade.results),
             }
         )
         return report

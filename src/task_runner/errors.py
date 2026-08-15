@@ -41,3 +41,15 @@ class ContainerCleanupError(TaskRunnerError):
     """Raised when a disposable container cannot be stopped and removed."""
 
     code = "container_cleanup_failed"
+
+
+class SolverError(TaskRunnerError):
+    """Raised when the selected solver cannot produce a candidate workspace."""
+
+    code = "solver_failed"
+
+
+class PatchApplicationError(TaskRunnerError):
+    """Raised when a frozen solver patch cannot be applied completely."""
+
+    code = "solver_patch_rejected"

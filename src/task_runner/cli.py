@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from task_runner import __version__
-from task_runner.commands import init_bundle, validate_bundle
+from task_runner.commands import init_bundle, run_bundle, validate_bundle
 from task_runner.config import load_bundle
 from task_runner.database import Database
 from task_runner.errors import RecordNotFoundError, TaskRunnerError
@@ -55,6 +55,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="rerun validation instead of reusing an exact marker",
     )
 
+    run_parser = subparsers.add_parser(
+        "run",
+        help="run a solver, freeze its patch, and grade on a fresh baseline",
+    )
+    run_parser.add_argument("bundle", type=Path)
+    run_parser.add_argument(
+        "--solver-patch",
+        type=Path,
+        required=True,
+        help="candidate patch used by the deterministic patch solver",
+    )
+    run_parser.add_argument(
+        "--state-dir",
+        type=Path,
+        default=Path(".task-runner"),
+    )
+    run_parser.add_argument(
+        "--force-validation",
+        action="store_true",
+        help="rerun baseline validation before starting the solver",
+    )
+
     fingerprint_parser = subparsers.add_parser(
         "fingerprint",
         help="print content fingerprints for a task bundle",
@@ -94,6 +116,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         args.bundle,
                         args.state_dir,
                         reuse=not args.force,
+                    ),
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+            return 0
+        if args.command == "run":
+            print(
+                json.dumps(
+                    run_bundle(
+                        args.bundle,
+                        args.state_dir,
+                        solver_patch=args.solver_patch,
+                        reuse_validation=not args.force_validation,
                     ),
                     indent=2,
                     sort_keys=True,

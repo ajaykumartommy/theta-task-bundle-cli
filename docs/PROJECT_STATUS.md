@@ -95,7 +95,8 @@ must explicitly cover:
 - [x] Docker-backed initialization implemented and exercised twice against the
       calculator bundle.
 - [x] Strict baseline/golden validation implemented and run end to end.
-- [ ] Solver and clean grading flow implemented.
+- [x] Deterministic solver, complete patch capture, and clean grading flow
+      implemented and exercised end to end.
 - [ ] Real LLM tool loop implemented.
 - [ ] Adversarial tests implemented.
 - [ ] SWE-bench Pro example recorded.
@@ -124,21 +125,30 @@ must explicitly cover:
   selector, collection error, setup error, timeout, and infrastructure error.
 - All named containers are force-removed; no validation containers remained
   after the live run. The exact validation marker was then reused successfully.
-- Twenty-eight unit tests pass. Cached validation additionally requires the
+- Twenty-nine unit tests pass. Cached validation additionally requires the
   complete ordered selector matrix, baseline commit, image ID, build
   fingerprint, and validation fingerprint.
+- `task run` enforces validation first, keeps Git metadata outside the solver
+  mount, freezes every change with `git add --all --force` and a binary-capable
+  diff, destroys the solver workspace, then grades in a different fresh clone.
+- Patch-capture tests preserve additions, deletions, renames, ignored files, and
+  binary files. Live grading produced both an honest `solved: true` result for
+  the intended patch and `solved: false` with two precise selector failures for
+  a valid but incorrect patch.
+- A malformed candidate patch was rejected before grading, and the successful
+  run left no temporary workspaces or named containers behind. `task show`
+  reconstructs its full event, artifact, and test-result record from SQLite.
 
 ## Immediate next step
 
-1. Implement solver execution against a fresh public-only workspace; the solver
-   must not receive the bundle root, hidden tests, golden patch, or upstream Git
-   history.
-2. Freeze the solver's complete change set as a binary-capable Git patch,
-   including additions, deletions, and renames.
-3. Create a separate fresh grading workspace, apply the frozen solver patch and
-   hidden tests with strict preflight checks, then grade every selector.
-4. Make `task run` always establish exact validation before solver execution and
-   emit a structured evaluation report plus full SQLite audit trail.
+1. Add a real provider-backed iterative LLM solver with bounded inspect, read,
+   edit, and visible-test tools; every model-selected path must be normalized
+   and confined without a shell.
+2. Enforce step, output, and wall-clock budgets across the whole agent loop and
+   record every action/result for debugging.
+3. Run the calculator with the real solver so it inspects the repository, edits
+   code, executes visible tests, and can improve its answer across steps.
+4. Keep the deterministic patch solver for offline demos and repeatable tests.
 
 ## Fresh-session resume checklist
 

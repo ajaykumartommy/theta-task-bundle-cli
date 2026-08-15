@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,9 +14,9 @@ from task_runner.container import run_in_container
 from task_runner.fingerprint import Fingerprints
 from task_runner.initialize import InitializedTask
 from task_runner.models import TestOutcome, TestResult
-from task_runner.process import require_success, run_process
 from task_runner.pytest_adapter import classify_pytest_result
 from task_runner.state import StateLayout
+from task_runner.workspace import apply_patch, clone_baseline, make_tree_readable
 
 
 @dataclass(frozen=True)
@@ -34,48 +33,6 @@ class ValidationResult:
     problems: Tuple[str, ...]
     artifacts: Tuple[ValidationArtifact, ...]
     marker_path: Optional[Path]
-
-
-def _git(argv: Sequence[str], *, cwd: Path, context: str) -> None:
-    require_success(
-        run_process(("git",) + tuple(argv), cwd=cwd, timeout_seconds=120),
-        context,
-    )
-
-
-def _fresh_workspace(baseline: Path, destination: Path) -> None:
-    _git(
-        ("clone", "--quiet", "--no-hardlinks", str(baseline), str(destination)),
-        cwd=destination.parent,
-        context="clone sanitized baseline",
-    )
-    _git(("remote", "remove", "origin"), cwd=destination, context="remove clone remote")
-
-
-def _apply_patch(workspace: Path, patch: Path, label: str) -> None:
-    _git(
-        ("apply", "--check", "--whitespace=nowarn", str(patch)),
-        cwd=workspace,
-        context=f"check {label} patch",
-    )
-    _git(
-        ("apply", "--whitespace=nowarn", str(patch)),
-        cwd=workspace,
-        context=f"apply {label} patch",
-    )
-
-
-def _make_tree_readable(root: Path) -> None:
-    """Permit the image's non-root user to read a disposable host worktree."""
-
-    for path in (root, *root.rglob("*")):
-        if path.is_symlink():
-            continue
-        mode = stat.S_IMODE(os.lstat(path).st_mode)
-        if path.is_dir():
-            os.chmod(path, mode | stat.S_IROTH | stat.S_IXOTH)
-        elif path.is_file():
-            os.chmod(path, mode | stat.S_IROTH)
 
 
 def _render_test_command(
@@ -138,7 +95,7 @@ def _run_selector(
     return result, tuple(artifacts)
 
 
-def _phase_results(
+def run_test_phase(
     *,
     bundle: BundleConfig,
     initialized: InitializedTask,
@@ -288,10 +245,10 @@ def validate_task(
         temporary_root = Path(temporary)
 
         baseline_workspace = temporary_root / "baseline"
-        _fresh_workspace(initialized.baseline.path, baseline_workspace)
-        _apply_patch(baseline_workspace, bundle.patches.hidden_tests, "hidden tests")
-        _make_tree_readable(baseline_workspace)
-        phase_results, phase_artifacts = _phase_results(
+        clone_baseline(initialized.baseline.path, baseline_workspace)
+        apply_patch(baseline_workspace, bundle.patches.hidden_tests, "hidden tests")
+        make_tree_readable(baseline_workspace)
+        phase_results, phase_artifacts = run_test_phase(
             bundle=bundle,
             initialized=initialized,
             workspace=baseline_workspace,
@@ -302,11 +259,11 @@ def validate_task(
         artifacts.extend(phase_artifacts)
 
         golden_workspace = temporary_root / "golden"
-        _fresh_workspace(initialized.baseline.path, golden_workspace)
-        _apply_patch(golden_workspace, bundle.patches.golden, "golden solution")
-        _apply_patch(golden_workspace, bundle.patches.hidden_tests, "hidden tests")
-        _make_tree_readable(golden_workspace)
-        phase_results, phase_artifacts = _phase_results(
+        clone_baseline(initialized.baseline.path, golden_workspace)
+        apply_patch(golden_workspace, bundle.patches.golden, "golden solution")
+        apply_patch(golden_workspace, bundle.patches.hidden_tests, "hidden tests")
+        make_tree_readable(golden_workspace)
+        phase_results, phase_artifacts = run_test_phase(
             bundle=bundle,
             initialized=initialized,
             workspace=golden_workspace,
