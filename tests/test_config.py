@@ -6,6 +6,7 @@ from pathlib import Path
 
 from task_runner.config import load_bundle
 from task_runner.errors import ConfigError
+from task_runner.workspace import apply_patch
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +36,22 @@ class BundleConfigTest(unittest.TestCase):
         self.assertEqual(len(bundle.tests.pass_to_pass), 1)
         self.assertEqual(bundle.solver.allowed_commands, ("python",))
         self.assertIsNone(bundle.patches.solver_redaction)
+
+    def test_example_golden_patch_applies_to_its_repository(self) -> None:
+        root = self.copy_bundle()
+        bundle = load_bundle(root)
+
+        assert bundle.repository.path is not None
+        apply_patch(
+            bundle.repository.path,
+            bundle.patches.golden,
+            "example golden solution",
+        )
+
+        implementation = (bundle.repository.path / "calculator.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("return a + b", implementation)
 
     def test_loads_optional_solver_redaction_inside_bundle(self) -> None:
         root = self.copy_bundle()

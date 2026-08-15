@@ -1,9 +1,8 @@
 diff --git a/calculator.py b/calculator.py
 --- a/calculator.py
 +++ b/calculator.py
-@@ -4,4 +4,4 @@ def add(a: int, b: int) -> int:
+@@ -4,3 +4,3 @@ def add(a: int, b: int) -> int:
      """Return the arithmetic sum of two integers."""
- 
+
 -    return a * b
 +    return a + b
-
