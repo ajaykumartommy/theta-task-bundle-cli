@@ -12,6 +12,7 @@ from typing import Callable, Dict, Optional
 from urllib.parse import urlparse
 
 from task_runner.config import BundleConfig
+from task_runner.container import run_in_container
 from task_runner.errors import InitializationError
 from task_runner.fingerprint import Fingerprints
 from task_runner.process import ProcessResult, require_success, run_process
@@ -244,6 +245,49 @@ def ensure_image(
     )
 
 
+SMOKE_CHECK_TIMEOUT_SECONDS = 60
+
+
+def run_smoke_check(
+    bundle: BundleConfig,
+    initialized: InitializedTask,
+    state: StateLayout,
+) -> str:
+    """Prove the freshly built image can execute the configured test tool.
+
+    A build can complete even when the environment is unusable (for example a
+    missing interpreter or broken dependency layer). Running the test
+    executable's version probe inside the image catches that class of failure
+    at initialization time instead of during validation.
+    """
+
+    argv = (bundle.tests.command[0], "--version")
+    state.temporary.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(
+        prefix="smoke-",
+        dir=str(state.temporary),
+    ) as temporary:
+        container = run_in_container(
+            image=initialized.image_tag,
+            workspace=initialized.baseline.path,
+            workdir=bundle.environment.workdir,
+            report_directory=Path(temporary) / "results",
+            argv=argv,
+            timeout_seconds=SMOKE_CHECK_TIMEOUT_SECONDS,
+            workspace_readonly=True,
+        )
+    process = container.process
+    if process.timed_out or process.exit_code != 0:
+        detail = (process.stderr.strip() or process.stdout.strip() or "no output")[
+            -1000:
+        ]
+        raise InitializationError(
+            "built image failed its smoke check"
+            f" ({' '.join(argv)}): {detail}"
+        )
+    return (process.stdout.strip() or process.stderr.strip())[:200]
+
+
 def initialize_task(
     bundle: BundleConfig,
     fingerprints: Fingerprints,
@@ -268,4 +312,8 @@ def initialize_task(
             "reused": initialized.image_reused,
         },
     )
+    if not initialized.image_reused:
+        event("image", "running post-build smoke check", None)
+        version = run_smoke_check(bundle, initialized, state)
+        event("image", "smoke check passed", {"tool_version": version})
     return initialized

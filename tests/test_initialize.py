@@ -4,10 +4,19 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 from task_runner.config import load_bundle
+from task_runner.container import ContainerResult
+from task_runner.errors import InitializationError
 from task_runner.fingerprint import compute_fingerprints
-from task_runner.initialize import prepare_baseline
+from task_runner.initialize import (
+    Baseline,
+    InitializedTask,
+    initialize_task,
+    prepare_baseline,
+)
+from task_runner.process import ProcessResult
 from task_runner.solver import prepare_solver_workspace
 from task_runner.state import StateLayout
 
@@ -80,6 +89,93 @@ class BaselineInitializationTest(unittest.TestCase):
         self.assertFalse((solver.path / "task.json").exists())
         self.assertFalse((solver.path / "description.md").exists())
         self.assertFalse(solver.git_directory.is_relative_to(solver.path))
+
+
+def _smoke_process(*, exit_code=0, stdout="Python 3.12.1", timed_out=False):
+    return ProcessResult(
+        argv=("docker", "run"),
+        exit_code=exit_code,
+        stdout=stdout,
+        stderr="",
+        duration_ms=25,
+        timed_out=timed_out,
+    )
+
+
+class InitSmokeCheckTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.bundle = load_bundle(EXAMPLE_BUNDLE)
+        self.state = StateLayout.from_path(self.root / "state")
+        self.events = []
+
+    def event(self, phase, message, data) -> None:
+        self.events.append((phase, message, data))
+
+    def _initialized(self, *, image_reused: bool) -> InitializedTask:
+        return InitializedTask(
+            baseline=Baseline(path=self.root, commit="a" * 40, reused=True),
+            image_tag="theta-task-example:test",
+            image_id="sha256:test",
+            image_reused=image_reused,
+            build_result=None,
+        )
+
+    def test_fresh_build_runs_version_probe_inside_the_image(self) -> None:
+        initialized = self._initialized(image_reused=False)
+        with (
+            patch("task_runner.initialize.prepare_baseline"),
+            patch("task_runner.initialize.ensure_image", return_value=initialized),
+            patch(
+                "task_runner.initialize.run_in_container",
+                return_value=ContainerResult(name="smoke", process=_smoke_process()),
+            ) as container,
+        ):
+            result = initialize_task(self.bundle, Mock(), self.state, self.event)
+
+        self.assertIs(result, initialized)
+        kwargs = container.call_args.kwargs
+        self.assertEqual(
+            kwargs["argv"],
+            (self.bundle.tests.command[0], "--version"),
+        )
+        self.assertEqual(kwargs["image"], "theta-task-example:test")
+        self.assertTrue(kwargs["workspace_readonly"])
+        messages = [message for _, message, _ in self.events]
+        self.assertIn("smoke check passed", messages)
+        passed = next(
+            data for _, message, data in self.events if message == "smoke check passed"
+        )
+        self.assertEqual(passed, {"tool_version": "Python 3.12.1"})
+
+    def test_reused_image_skips_the_smoke_check(self) -> None:
+        initialized = self._initialized(image_reused=True)
+        with (
+            patch("task_runner.initialize.prepare_baseline"),
+            patch("task_runner.initialize.ensure_image", return_value=initialized),
+            patch("task_runner.initialize.run_in_container") as container,
+        ):
+            initialize_task(self.bundle, Mock(), self.state, self.event)
+
+        container.assert_not_called()
+
+    def test_broken_image_fails_initialization_with_diagnostic(self) -> None:
+        initialized = self._initialized(image_reused=False)
+        failing = _smoke_process(exit_code=127, stdout="python: not found")
+        with (
+            patch("task_runner.initialize.prepare_baseline"),
+            patch("task_runner.initialize.ensure_image", return_value=initialized),
+            patch(
+                "task_runner.initialize.run_in_container",
+                return_value=ContainerResult(name="smoke", process=failing),
+            ),
+        ):
+            with self.assertRaisesRegex(
+                InitializationError, "smoke check.*python: not found"
+            ):
+                initialize_task(self.bundle, Mock(), self.state, self.event)
 
 
 if __name__ == "__main__":
