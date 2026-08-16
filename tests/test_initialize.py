@@ -91,7 +91,7 @@ class BaselineInitializationTest(unittest.TestCase):
         self.assertFalse(solver.git_directory.is_relative_to(solver.path))
 
 
-def _smoke_process(*, exit_code=0, stdout="Python 3.12.1", timed_out=False):
+def _smoke_process(*, exit_code=0, stdout="pytest 8.3.5", timed_out=False):
     return ProcessResult(
         argv=("docker", "run"),
         exit_code=exit_code,
@@ -139,7 +139,7 @@ class InitSmokeCheckTest(unittest.TestCase):
         kwargs = container.call_args.kwargs
         self.assertEqual(
             kwargs["argv"],
-            (self.bundle.tests.command[0], "--version"),
+            ("python", "-m", "pytest", "-q", "--version"),
         )
         self.assertEqual(kwargs["image"], "theta-task-example:test")
         self.assertTrue(kwargs["workspace_readonly"])
@@ -148,21 +148,30 @@ class InitSmokeCheckTest(unittest.TestCase):
         passed = next(
             data for _, message, data in self.events if message == "smoke check passed"
         )
-        self.assertEqual(passed, {"tool_version": "Python 3.12.1"})
+        self.assertEqual(passed, {"tool_version": "pytest 8.3.5"})
 
-    def test_reused_image_skips_the_smoke_check(self) -> None:
+    def test_reused_image_is_still_smoke_checked(self) -> None:
         initialized = self._initialized(image_reused=True)
         with (
             patch("task_runner.initialize.prepare_baseline"),
             patch("task_runner.initialize.ensure_image", return_value=initialized),
-            patch("task_runner.initialize.run_in_container") as container,
+            patch(
+                "task_runner.initialize.run_in_container",
+                return_value=ContainerResult(name="smoke", process=_smoke_process()),
+            ) as container,
         ):
             initialize_task(self.bundle, Mock(), self.state, self.event)
 
-        container.assert_not_called()
+        container.assert_called_once()
+        started = next(
+            data
+            for _, message, data in self.events
+            if message == "running image smoke check"
+        )
+        self.assertEqual(started, {"reused": True})
 
     def test_broken_image_fails_initialization_with_diagnostic(self) -> None:
-        initialized = self._initialized(image_reused=False)
+        initialized = self._initialized(image_reused=True)
         failing = _smoke_process(exit_code=127, stdout="python: not found")
         with (
             patch("task_runner.initialize.prepare_baseline"),

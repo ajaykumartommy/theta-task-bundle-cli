@@ -128,12 +128,13 @@ task init <bundle> [--state-dir .task-runner]
 
 Initialization acquires the configured local tree or exact remote commit,
 removes upstream Git history and remotes, creates one synthetic baseline
-commit, and builds an image from a sanitized context. A freshly built image
-must then pass an in-container smoke check — the configured test executable
-reports its version — so a Dockerfile that builds but cannot run tests fails
-at `init` with a clear diagnostic instead of during validation. Build reuse
-requires the same source identity, Dockerfile, work directory, bundle schema,
-task ID, and runner version.
+commit, and builds an image from a sanitized context. Every resolved image,
+including a cached one, must then pass an in-container smoke check using the
+configured test-runner invocation with its dynamic selector/report arguments
+removed. A Dockerfile that builds but cannot load the test runner therefore
+fails at `init` with a clear diagnostic instead of during validation. Build
+reuse requires the same source identity, Dockerfile, work directory, bundle
+schema, task ID, and runner version.
 
 ### Validate the test contract
 

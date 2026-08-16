@@ -253,7 +253,7 @@ def run_smoke_check(
     initialized: InitializedTask,
     state: StateLayout,
 ) -> str:
-    """Prove the freshly built image can execute the configured test tool.
+    """Prove the image can execute the configured test tool.
 
     A build can complete even when the environment is unusable (for example a
     missing interpreter or broken dependency layer). Running the test
@@ -261,7 +261,11 @@ def run_smoke_check(
     at initialization time instead of during validation.
     """
 
-    argv = (bundle.tests.command[0], "--version")
+    argv = tuple(
+        argument
+        for argument in bundle.tests.command
+        if "{selector}" not in argument and "{report}" not in argument
+    ) + ("--version",)
     state.temporary.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
         prefix="smoke-",
@@ -312,8 +316,11 @@ def initialize_task(
             "reused": initialized.image_reused,
         },
     )
-    if not initialized.image_reused:
-        event("image", "running post-build smoke check", None)
-        version = run_smoke_check(bundle, initialized, state)
-        event("image", "smoke check passed", {"tool_version": version})
+    event(
+        "image",
+        "running image smoke check",
+        {"reused": initialized.image_reused},
+    )
+    version = run_smoke_check(bundle, initialized, state)
+    event("image", "smoke check passed", {"tool_version": version})
     return initialized
