@@ -25,14 +25,19 @@ actually means what it claims.
 - Every lifecycle command records structured events, artifacts, and test
   results in SQLite and can be inspected with `task show`.
 
-```text
-public source -> sanitized baseline -> exact validation -> isolated solver
-                                      (no selected tests)         |
-                                                                  v
-private tests -----------------------> fresh baseline <- frozen patch
-                                                                  |
-                                                                  v
-                                                        report + SQLite log
+```mermaid
+flowchart LR
+    source[Public source] --> baseline[Sanitized single-commit baseline]
+    selected[Selected P2P/F2P tests] --> validation[Trusted baseline and golden validation]
+    golden[Golden patch] --> validation
+    baseline --> validation
+    validation -->|valid marker required| solver["Isolated solver workspace<br/>(no selected tests or solution history)"]
+    baseline --> solver
+    solver --> patch[Frozen complete Git patch]
+    baseline --> grader[Fresh grading workspace]
+    patch --> grader
+    selected -->|introduced after solver destruction| grader
+    grader --> report[Structured report and SQLite log]
 ```
 
 ## Requirements
