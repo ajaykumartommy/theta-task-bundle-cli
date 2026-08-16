@@ -145,6 +145,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     fingerprint_parser.add_argument("bundle", type=Path)
 
+    list_parser = subparsers.add_parser(
+        "list",
+        help="list recent recorded commands, newest first",
+    )
+    list_parser.add_argument(
+        "--database",
+        type=Path,
+        default=Path(".task-runner/state.db"),
+    )
+    list_parser.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="maximum number of commands to show (default: 20)",
+    )
+
     show_parser = subparsers.add_parser(
         "show",
         help="show a recorded command and its structured logs",
@@ -222,6 +238,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     sort_keys=True,
                 )
             )
+            return 0
+        if args.command == "list":
+            if not args.database.is_file():
+                raise RecordNotFoundError(f"database does not exist: {args.database}")
+            commands = Database(args.database).list_commands(args.limit)
+            print(json.dumps(commands, indent=2, sort_keys=True))
             return 0
         if args.command == "show":
             if not args.database.is_file():

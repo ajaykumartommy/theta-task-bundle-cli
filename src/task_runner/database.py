@@ -221,6 +221,30 @@ class Database:
                 ),
             )
 
+    def list_commands(self, limit: int = 20) -> list:
+        """Return the most recent commands, newest first, with parsed summaries."""
+
+        bounded_limit = max(1, min(int(limit), 500))
+        self.initialize()
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, task_id, kind, status, started_at, finished_at,
+                       summary_json, error_code, error_message
+                FROM commands
+                ORDER BY started_at DESC, id DESC
+                LIMIT ?
+                """,
+                (bounded_limit,),
+            ).fetchall()
+
+        commands = []
+        for row in rows:
+            value = dict(row)
+            value["summary"] = json.loads(value.pop("summary_json"))
+            commands.append(value)
+        return commands
+
     def get_command(self, command_id: str) -> Optional[Dict[str, Any]]:
         self.initialize()
         with self._connect() as connection:

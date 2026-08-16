@@ -2,7 +2,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from task_runner.cli import LOG_CONTENT_LIMIT_BYTES, main
@@ -104,6 +104,53 @@ class CliSmokeTest(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertEqual(log["status"], "digest_mismatch")
         self.assertNotIn("content", log)
+
+    def test_list_shows_recent_commands_newest_first_with_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            database_path = Path(temporary) / "state.db"
+            database = Database(database_path)
+            with database.command(
+                task_id="calculator-addition",
+                kind="init",
+                bundle_fingerprint="abc123",
+            ) as first:
+                first.succeed({"image_reused": False})
+                first_id = first.id
+            with database.command(
+                task_id="calculator-addition",
+                kind="run",
+                bundle_fingerprint="abc123",
+            ) as second:
+                second.succeed({"solved": True})
+                second_id = second.id
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                exit_code = main(["list", "--database", str(database_path)])
+            commands = json.loads(output.getvalue())
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual([item["id"] for item in commands], [second_id, first_id])
+            self.assertEqual(commands[0]["summary"], {"solved": True})
+            self.assertEqual(commands[0]["status"], "succeeded")
+
+            limited = io.StringIO()
+            with redirect_stdout(limited):
+                exit_code = main(
+                    ["list", "--database", str(database_path), "--limit", "1"]
+                )
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(
+                [item["id"] for item in json.loads(limited.getvalue())],
+                [second_id],
+            )
+
+    def test_list_rejects_missing_database_with_stable_error(self) -> None:
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            exit_code = main(["list", "--database", "/nonexistent/state.db"])
+        self.assertEqual(exit_code, 2)
+        self.assertIn("error[record_not_found]", stderr.getvalue())
 
     def test_show_with_logs_truncates_large_artifacts(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
