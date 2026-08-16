@@ -128,9 +128,12 @@ task init <bundle> [--state-dir .task-runner]
 
 Initialization acquires the configured local tree or exact remote commit,
 removes upstream Git history and remotes, creates one synthetic baseline
-commit, and builds an image from a sanitized context. Build reuse requires the
-same source identity, Dockerfile, work directory, bundle schema, task ID, and
-runner version.
+commit, and builds an image from a sanitized context. A freshly built image
+must then pass an in-container smoke check — the configured test executable
+reports its version — so a Dockerfile that builds but cannot run tests fails
+at `init` with a clear diagnostic instead of during validation. Build reuse
+requires the same source identity, Dockerfile, work directory, bundle schema,
+task ID, and runner version.
 
 ### Validate the test contract
 
@@ -184,6 +187,7 @@ out command is followed by forced removal of its entire named container.
 
 ```bash
 task fingerprint <bundle>
+task list [--database .task-runner/state.db] [--limit 20]
 task show <command-id> \
   [--database .task-runner/state.db] \
   [--with-logs]
@@ -192,9 +196,12 @@ task show <command-id> \
 Fingerprints are layered: public build inputs determine the image/baseline key;
 test commands, selectors, and trusted patches determine validation identity;
 the task description and solver settings additionally determine run identity.
-`--with-logs` verifies each stdout/stderr artifact against its recorded SHA-256
-before including up to 64 KiB of text. Missing, changed, and truncated artifacts
-are identified explicitly.
+`task list` prints the most recent commands, newest first, with their status,
+error code, and result summary, so a collaborator can find the command ID they
+need without opening the database. `task show` then reconstructs that
+command's full record; `--with-logs` verifies each stdout/stderr artifact
+against its recorded SHA-256 before including up to 64 KiB of text. Missing,
+changed, and truncated artifacts are identified explicitly.
 
 ## Bundle format
 
